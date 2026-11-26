@@ -31,13 +31,15 @@
 	},
 	"SCENES_choutiyi": {
 	  "title": "左侧抽屉",
-	  "content": "书桌的左侧抽屉中放着一把手电筒，应该还能使用。",
-	  "desc": "抽屉中放着一把老式手电筒，应该还能使用。",
+	  "content": "书桌的左侧抽屉中放着一把手电筒和一本访客记录。",
+	  "desc": "抽屉中放着一把老式手电筒和一本访客记录。",
 	  "nodeItems": [
         "ITEM_shoudiantong"
 	  ],
 	  "nodeChars": [],
-	  "nodeLocs": [],
+	  "nodeLocs": [
+        "SCENES_fkjl"
+      ],
 	  "nodeClues": []
 	},
 	"SCENES_body": {

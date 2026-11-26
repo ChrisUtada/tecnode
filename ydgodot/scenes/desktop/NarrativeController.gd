@@ -150,6 +150,7 @@ func _open_time_card(tid: String) -> void:
 	desk._mem_card.closed.connect(_on_mem_closed)
 	desk._desk.add_child(desk._mem_card)
 	_anchor_memory_card(desk._mem_card, tid)
+	_focus_time_place(tid)
 	desk.windows._place_z(desk._mem_card, Desktop.ZR_NARR)
 
 
@@ -211,6 +212,19 @@ func _open_memory_play(mem: MemoryDef, where_key: String) -> void:
 	desk._desk.add_child(desk._mem_card)
 	_anchor_card_to(desk._mem_card, where_key)
 	desk.windows._place_z(desk._mem_card, Desktop.ZR_NARR)
+
+
+## 放映卡弹出时把镜头对焦到该时刻的发生地点（对齐 Web `applyTimeNow` 的 centerOnNode）。
+## 只平移不改缩放，口径同 CanvasController._center_on。
+func _focus_time_place(tid: String) -> void:
+	var place := desk.case_def.mem_place_of(tid)
+	if place == null:
+		return
+	var key := desk.graph.scene_key(place.id)
+	var card: NodeCard = desk._cards.get(key, null)
+	if card == null:
+		return
+	desk.canvas._center_on(card)
 
 
 ## 锚在该时刻的发生地点上方；上方放不下就放下面，再整体钳进桌面。

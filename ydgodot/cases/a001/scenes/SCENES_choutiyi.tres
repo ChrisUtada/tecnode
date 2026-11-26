@@ -11,5 +11,5 @@ content = "书桌的左侧抽屉中放着一把手电筒，应该还能使用。
 desc = "抽屉中放着一把老式手电筒，应该还能使用。"
 node_items = PackedStringArray("ITEM_shoudiantong")
 node_chars = PackedStringArray()
-node_locs = PackedStringArray()
+node_locs = PackedStringArray("SCENES_fkjl")
 node_clues = PackedStringArray()
