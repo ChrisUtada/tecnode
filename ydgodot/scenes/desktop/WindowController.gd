@@ -16,6 +16,10 @@ func _resize_case_window(vw: float, vh: float) -> void:
 	var inner_h := maxf(vh - Desktop.HEADER_H - 2.0 - SysWindow.PAD * 2.0, 360.0)
 	desk._case_win.position = Vector2(86, 0)
 	desk._case_win.resize_to(inner_w, inner_h)
+	## 标签栏跟着标题栏一起伸缩（页签宽度是按可用宽度自适应算的，宽度不更新就会溢出）。
+	var cbar := desk._case_win.get_node_or_null("bar") as Control
+	if cbar != null and desk._time_tabs != null and is_instance_valid(desk._time_tabs):
+		desk._time_tabs.size = Vector2(maxf(cbar.size.x - 54.0, 80.0), cbar.size.y - 1.0)
 	desk._case_win.body.position = Vector2(SysWindow.PAD + 1, SysWindow.PAD + 1 + SysWindow.BAR_H)
 	desk._case_win.body.size = Vector2(inner_w - 2, inner_h - 2 - SysWindow.BAR_H)
 	if desk._stage == null or not is_instance_valid(desk._stage):
@@ -96,6 +100,36 @@ func _build_case_window() -> void:
 	desk._drag_line.name = "drag_edges"
 	desk._desk.add_child(desk._drag_line)
 	_place_z(desk._drag_line, Desktop.ZR_MIRROR - 1)
+
+	## 时刻标签栏：浏览器式，集成进标题栏（case_win.bar 内），替换原居中标题。
+	## 第 2 步：接切换逻辑（复用 _select_time）与关闭 ×；不改 case_win/body/stage 父子路径。
+	var bar := desk._case_win.get_node_or_null("bar") as Control
+	if bar != null:
+		## 分隔线（sep）排到 bar **之前**绘制：选中页签要能把自己正下方那 1px 抹掉，
+		## 与内容区连成一片。bar 在 sep 之后，页签的这一笔才盖得住它。
+		var sep := desk._case_win.get_node_or_null("sep") as Control
+		if sep != null:
+			desk._case_win.move_child(sep, bar.get_index())
+		desk._time_tabs = TimeTabs.new()
+		desk._time_tabs.name = "time_tabs"
+		# 右侧留给窗口控制按钮（– / ×）；左边从窗框 2px 描边之后起（x=2），
+		# 上边同样让过描边的第二个像素（y=1）——否则页签底色会把 2px 窗沿啃成 1px。
+		# 最左页签也因此不必再画自己的左边线。
+		var ctrl_w := 52.0
+		desk._time_tabs.position = Vector2(2.0, 1.0)
+		desk._time_tabs.size = Vector2(maxf(bar.size.x - ctrl_w - 2.0, 80.0), bar.size.y - 1.0)
+		bar.add_child(desk._time_tabs)
+		# 单标签时显示原居中标题；≥2 标签时隐藏标题、整行给标签条
+		desk._time_tabs.strip_visibility_changed.connect(func(show_strip: bool):
+			for n in ["win_title", "title_plate", "title_stripes"]:
+				var c := bar.get_node_or_null(n) as Control
+				if c != null:
+					c.visible = not show_strip)
+		# 第 2 步接线：点击切时刻、关闭回「现在」，开放交互
+		desk._time_tabs.tab_pressed.connect(desk.narrative._on_tab_pressed)
+		desk._time_tabs.tab_closed.connect(desk.narrative._on_tab_closed)
+		desk._time_tabs.interactive = true
+		desk._time_tabs.setup(desk, desk.case_def)
 
 # ── z 序基准（Web 静态 z-index 表，05-apps.css / 06-shell.css / 03-desktop.css 抄录）──
 # 这些 rank 决定初始/打开时的层序；系统窗打开或被点击后会提到浮动窗栈顶，

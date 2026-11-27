@@ -176,7 +176,9 @@ func _build(radius: int) -> void:
 
 	_title_plate = bar.get_node_or_null("title_plate") as ColorRect
 	if _title_plate != null:
-		_title_plate.color = TecTheme.CARD
+		## 底片颜色跟窗面 _frame_fill()（= BG）一致，别用更白的 CARD：
+		## 否则文字底下会浮出一块比窗面白的底片，和极简风不搭。
+		_title_plate.color = TecTheme.BG
 		_title_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_title_label = bar.get_node_or_null("win_title") as Label
@@ -291,8 +293,11 @@ func _sync_title_area() -> void:
 	stripes.gap_right = plate_right
 	stripes.queue_redraw()
 	if _title_plate != null and is_instance_valid(_title_plate):
-		_title_plate.position = Vector2(plate_left, 0.0)
-		_title_plate.size = Vector2(maxf(plate_right - plate_left, 0.0), BAR_H - 1.0)
+		## bar 从 (PAD, PAD+1) 起，窗框顶描边占 y=PAD..PAD+2 两像素。
+		## plate 若从 bar.y=0 起会盖掉描边下半像素，标题就像贴纸浮在框上。
+		## 下移 1px 让描边完整贯穿，高度相应减 1。
+		_title_plate.position = Vector2(plate_left, 1.0)
+		_title_plate.size = Vector2(maxf(plate_right - plate_left, 0.0), BAR_H - 2.0)
 
 
 func _mini_button(text: String) -> Button:

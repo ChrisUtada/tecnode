@@ -295,9 +295,10 @@ func _spawn_card(key: String) -> NodeCard:
 	if n.is_empty():
 		return null
 	if n.kind == "time":
+		## 时间节点也上画布（档案窗仍是备用入口）。它和其它节点一样参与布局、
+		## 能被拖动，只是永远可见（always_visible）——切到哪一档都留在画布上。
 		if not desk._suppress_archive_new and desk.graph.has_unread(key):
 			desk.narrative._mark_archive_new()
-		return null                       # 时间节点不上画布（入口在档案窗）
 	var w := GraphState.SCENE_W if GraphState.is_scene_kind(n.kind) else GraphState.ENT_W
 	var h := GraphState.SCENE_H if GraphState.is_scene_kind(n.kind) else GraphState.ENT_H
 	var card := NodeCard.new()

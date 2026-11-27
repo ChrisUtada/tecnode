@@ -27,6 +27,12 @@ func _on_card_pressed(key: String) -> void:
 	## F1：玩家接管某张卡时停止后台收敛，避免每帧把卡从他手边推走。
 	desk.canvas._cancel_layout_job()
 	desk.canvas._kill_move(key)
+	## 「新」角标在按下瞬间就摘掉：单击 / 拖起 / 双击都经过这里。
+	## 修复前只有单击走 selected → _on_card_selected → clear_fresh，拖起时角标残留。
+	## clear_fresh 幂等，已摘过再调无副作用。
+	if desk.graph != null and desk.graph.has_unread(key):
+		desk.graph.clear_fresh(key)
+		desk.canvas._sync_card_shell(desk._cards.get(key, null))
 
 
 ## 右键 = 钉住 / 取消钉住（Web 里这是唯一入口，拖动不再顺手钉住）
@@ -54,6 +60,15 @@ func _open_card_context(key: String, at_global: Vector2) -> void:
 		_on_card_pin_toggled(key)
 		_close_card_context())
 	col.add_child(pin)
+	## 时刻卡：右键也能收进档案（拖到左侧「档案」图标是另一条路）。
+	if n.kind == "time" and desk.graph != null and not desk.graph.stored.has(key):
+		var stow := TecTheme.button("收进档案")
+		stow.name = "ctx_archive"
+		stow.custom_minimum_size = Vector2(104, 26)
+		stow.pressed.connect(func():
+			desk.drag._store_into_archive(key)
+			_close_card_context())
+		col.add_child(stow)
 	var detail := TecTheme.button("查看详情")
 	detail.name = "ctx_detail"
 	detail.custom_minimum_size = Vector2(104, 26)
@@ -182,6 +197,11 @@ func _on_card_activated(key: String) -> void:
 		_capture_clue_node(key)
 		return
 	if n.kind == "evidence":
+		return
+	if n.kind == "time":
+		## 双击时间节点 = 展开那一刻：切档 + 放出该档的放映卡。
+		## （页眉页签是「翻页」，只切档；节点是「打开」，带记忆窗，语义不同。）
+		desk.narrative._select_time(id)
 		return
 	if n.kind == "loc":
 		# Web dblclick：场景若带命令（SCENES[id].commands），双击先跑 commands[0]，

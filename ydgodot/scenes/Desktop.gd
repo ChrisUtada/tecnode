@@ -195,6 +195,7 @@ var _toast_queue: Array[Dictionary] = []
 var _toast_active := false
 var _toast_tween: Tween
 var _case_win: SysWindow
+var _time_tabs: TimeTabs       # 主窗时刻标签栏（常驻标题栏下方，第 1 步仅验证视觉）
 var _tec: TecWindow
 var _tec_chip: TecChip
 var _tec_btn: Button

@@ -113,12 +113,13 @@ func _test_visibility(c: CaseLoader) -> void:
 	var time_key := g.scene_key("SCENES_0602")
 	check("现在档：地点可见", g.visible_node(g.node(garden_key)))
 	check("现在档：物品可见", g.visible_node(g.node(g.key_of("item", "ITEM_lianmu"))))
-	check("现在档：时间节点由档案承载", g.timeline_known().has("SCENES_0602"))
+	check("现在档：时刻已进时间轴", g.timeline_known().has("SCENES_0602"))
 
 	g.time = "SCENES_0602"
 	check("6/2 档：花园可见", g.visible_node(g.node(garden_key)))
 	check("6/2 档：物品隐藏", not g.visible_node(g.node(g.key_of("item", "ITEM_lianmu"))))
-	check("6/2 档：时间节点仍隐藏", not g.visible_node(g.node(time_key)))
+	## 时刻节点化之后：时刻卡只属于「现在」这张桌面，进到回忆里就收起来（页签标着当前档）。
+	check("6/2 档：时刻卡不在画布上", not g.visible_node(g.node(time_key)))
 	check("6/2 档：未登场的朱穗不可见", not g.visible_node(g.node(g.key_of("char", "CHARS_zs"))))
 	check("当前档标签", g.time_label_of() == "6月2日", g.time_label_of())
 
@@ -227,19 +228,24 @@ func _test_ui() -> void:
 	await process_frame
 	check("档案窗打开", win != null and is_instance_valid(win))
 	check("打开档案即清角标", not scene.debug.dbg_archive_new())
+	check("档案初始为空（时刻都还在画布上）", win.rows_info().is_empty(),
+		str(win.rows_info().size()))
+	## 收两档进档案 → 清单按日期倒序（7/4 在 6/2 之上），行尾是「取出」。
+	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0704"))
+	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0602"))
+	win.refresh_archive()
 	var rows: Array = win.rows_info()
-	check("档案三档", rows.size() == 3, str(rows.size()))
-	check("现在档在最上", rows.size() > 0 and String(rows[0]["id"]) == "present"
-		and String(rows[0]["label"]) == "7月5日")
-	check("已获得时刻倒序（7/4 在 6/2 之上）", rows.size() > 2
-		and String(rows[1]["id"]) == "SCENES_0704" and String(rows[2]["id"]) == "SCENES_0602")
-	check("现在档简介", rows.size() > 0 and String(rows[0]["sub"]) == "侦查进行中")
-	check("时刻简介含地点与人物", rows.size() > 2
-		and String(rows[2]["sub"]).contains("植物学家的花园")
-		and String(rows[2]["sub"]).contains("傅柏"), String(rows[2]["sub"]) if rows.size() > 2 else "")
-	check("现在档标「当前」", rows.size() > 0 and String(rows[0]["status"]) == "当前")
-	check("未看过的档没有回顾标记", rows.size() > 2 and String(rows[2]["status"]) == "")
-	var first_row := win.find_child("row_present", true, false) as Control
+	check("收纳后档案两档", rows.size() == 2, str(rows.size()))
+	check("已获得时刻倒序（7/4 在 6/2 之上）", rows.size() == 2
+		and String(rows[0]["id"]) == "SCENES_0704" and String(rows[1]["id"]) == "SCENES_0602")
+	check("行标题是日期", rows.size() == 2 and String(rows[0]["label"]) == "7月4日",
+		str(rows[0]["label"]) if rows.size() == 2 else "")
+	check("时刻简介含地点与人物", rows.size() == 2
+		and String(rows[1]["sub"]).contains("植物学家的花园")
+		and String(rows[1]["sub"]).contains("傅柏"), String(rows[1]["sub"]) if rows.size() == 2 else "")
+	check("行尾是「取出」", rows.size() == 2 and String(rows[0]["status"]) == "取出",
+		str(rows[0]["status"]) if rows.size() == 2 else "")
+	var first_row := win.find_child("row_SCENES_0704", true, false) as Control
 	var sep: ColorRect = null
 	if first_row != null:
 		sep = first_row.get_node_or_null("sep") as ColorRect
@@ -249,8 +255,13 @@ func _test_ui() -> void:
 		"null" if sep == null else str(sep.size) + " / " + str(sep.position))
 	var last_row := win.find_child("row_SCENES_0602", true, false) as Control
 	check("D2 档案末行不拖尾线", last_row != null and last_row.get_node_or_null("sep") == null)
+	## 取回画布 → 清单清空
+	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0704"))
+	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0602"))
+	win.refresh_archive()
+	check("取出后档案清空", win.rows_info().is_empty(), str(win.rows_info().size()))
 
-	check("档案里点 6/2 能换档", scene.debug.dbg_archive_press("SCENES_0602"))
+	check("切到 6/2", scene.debug.dbg_set_time("SCENES_0602"))
 	await process_frame
 	check("graph.time 切到 6/2", scene.debug.dbg_time() == "SCENES_0602", scene.debug.dbg_time())
 	check("当前档标签 = 6月2日", scene.debug.dbg_time_label() == "6月2日", scene.debug.dbg_time_label())
@@ -328,37 +339,23 @@ func _test_ui() -> void:
 	var win2: ArchiveWin = scene.debug.dbg_open_archive()
 	await process_frame
 	check("再开档案不重新亮角标", not scene.debug.dbg_archive_new())
-	var rows2: Array = win2.rows_info()
-	check("当前 6/2 档标「当前」", rows2.size() > 2 and String(rows2[2]["status"]) == "当前",
-		str(rows2[2]["status"]) if rows2.size() > 2 else "")
-	check("档案里点「现在」能回现在档", scene.debug.dbg_archive_press("present"))
+	check("未收纳的档不出现在档案清单", win2 != null and win2.rows_info().is_empty())
+	check("回现在档", scene.debug.dbg_set_time("present"))
 	await process_frame
 	check("回到现在档", scene.debug.dbg_time() == "present")
 	check("换回现在档时收走放映卡", scene.debug.dbg_mem_card() == null)
 	check("手电筒重新可见", scene.debug.dbg_card_visible("item:ITEM_shoudiantong"))
 	check("傅柏不会跟回现在档", not scene.debug.dbg_card_visible("char:NPC_FB"))
 
-	var win3: ArchiveWin = scene.debug.dbg_open_archive()
-	await process_frame
-	var rows3: Array = win3.rows_info()
-	check("离开 6/2 后标「已回顾」", rows3.size() > 2 and String(rows3[2]["status"]) == "已回顾",
-		str(rows3[2]["status"]) if rows3.size() > 2 else "")
-
-	scene.debug.dbg_open_archive()
-	await process_frame
-	scene.debug.dbg_archive_press("SCENES_0602")
+	scene.debug.dbg_set_time("SCENES_0602")
 	await process_frame
 	check("已读档再进入不自动放映", scene.debug.dbg_mem_card() == null)
 
-	scene.debug.dbg_open_archive()
-	await process_frame
-	scene.debug.dbg_archive_press("SCENES_0602")
+	scene.debug.dbg_set_time("SCENES_0602")
 	await process_frame
 	check("点当前档 = 重放回忆", scene.debug.dbg_mem_card() != null)
 
-	scene.debug.dbg_open_archive()
-	await process_frame
-	scene.debug.dbg_archive_press("SCENES_0704")
+	scene.debug.dbg_set_time("SCENES_0704")
 	await process_frame
 	check("切到 7/4", scene.debug.dbg_time() == "SCENES_0704")
 	check("7/4 带出朱穗并可见", scene.debug.dbg_card_visible("char:CHARS_zs"))

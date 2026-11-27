@@ -19,7 +19,7 @@ func _toggle_archive() -> void:
 	desk._archive_win = ArchiveWin.new()
 	desk._archive_win.name = "archive_win"
 	desk._archive_win.setup_archive(desk.graph, desk.case_def)
-	desk._archive_win.time_selected.connect(_on_archive_time)
+	desk._archive_win.take_requested.connect(_on_archive_take)
 	desk._archive_win.closed.connect(func(): desk._archive_win = null)
 	desk._desk.add_child(desk._archive_win)
 	desk.windows._place_z(desk._archive_win, Desktop.ZR_WIN)
@@ -29,8 +29,23 @@ func _toggle_archive() -> void:
 		desk.graph.clear_fresh(desk.graph.scene_key(String(sid)))
 
 
-func _on_archive_time(tid: String) -> void:
-	_select_time(tid)
+## 档案里点一行 = 把那一天从档案**取出**、放回画布（不再直接切档；
+## 切档走页眉页签或画布上双击时刻卡）。
+func _on_archive_take(tid: String) -> void:
+	var key := desk.graph.key_of("time", tid)
+	if not desk.graph.take_back(key):
+		return
+	desk.canvas._spawn_card(key)
+	desk.card_ui._apply_hidden()
+	desk.canvas._relayout()
+	_refresh_archive_win()
+	desk._show_toast("「%s」已放回画布" % desk.case_def.time_label_of(tid))
+
+
+## 收纳 / 取出之后同步档案窗清单（窗没开就算了）。
+func _refresh_archive_win() -> void:
+	if desk._archive_win != null and is_instance_valid(desk._archive_win):
+		desk._archive_win.refresh_archive()
 
 
 func _try_memory_combo(tool_key: String, target_key: String, before: Dictionary) -> bool:
@@ -69,13 +84,15 @@ func _try_memory_combo(tool_key: String, target_key: String, before: Dictionary)
 
 
 ## 换档 = 改 graph.time → 收掉锚在画布上的浮层 → 带出那天的登场人物 → 重算可见性。
-func _select_time(tid: String) -> bool:
+## `with_card = false`：只换档、不弹时刻放映卡。**点标签栏走这条**——玩家是自己
+## 点的页签，再糊一张记忆窗盖住画布属于打断（首次进某档由剧情节点的 `_open_time_card_once` 负责）。
+func _select_time(tid: String, with_card: bool = true) -> bool:
 	if desk.graph == null or desk.case_def == null:
 		return false
 	if tid != GraphState.PRESENT_TIME and not desk.case_def.is_time_id(tid):
 		return false
 	if desk.graph.time == tid:
-		if tid != GraphState.PRESENT_TIME:
+		if with_card and tid != GraphState.PRESENT_TIME:
 			_open_time_card(tid)
 		return true
 	_close_time_transients()
@@ -87,9 +104,24 @@ func _select_time(tid: String) -> bool:
 	_sync_cards_for_time()
 	desk.card_ui._apply_hidden()
 	_sync_time_crumb()
-	_open_time_card_once(tid)
+	if with_card:
+		_open_time_card_once(tid)
+	## 主窗时刻标签栏同步：重建页签（新时刻出现时补页签）+ 高亮当前档。
+	if desk._time_tabs != null and is_instance_valid(desk._time_tabs):
+		desk._time_tabs.refresh(tid)
 	desk.session._autosave()
 	return true
+
+
+## 标签栏点击：复用既有的时刻切换逻辑，但**不弹记忆窗**（玩家是在浏览已开过的页签）。
+func _on_tab_pressed(tid: String) -> void:
+	_select_time(tid, false)
+
+
+## 标签栏关闭 ×：只移除视图页签；若正停留在该时刻则回到「现在」。
+func _on_tab_closed(tid: String) -> void:
+	if desk.graph != null and desk.graph.time == tid:
+		_select_time(GraphState.PRESENT_TIME)
 
 
 func _close_time_transients() -> void:
@@ -105,10 +137,11 @@ func _close_time_transients() -> void:
 
 
 ## 把图上已有、但还没上过画布的实体补成卡片；已存在的只刷新（时刻切换不重排）。
+## 时间节点也在其中：它是常驻根，缺卡就补上（位置由 CanvasController._place_time_node 排在时间轴）。
 func _sync_cards_for_time() -> void:
 	for key in desk.graph.nodes.keys():
 		var n := desk.graph.node(String(key))
-		if n.is_empty() or n.kind == "time":
+		if n.is_empty():
 			continue
 		if desk._cards.has(String(key)):
 			(desk._cards[String(key)] as NodeCard).refresh()
@@ -269,13 +302,16 @@ func _anchor_card_to(card: MemCard, node_key: String) -> void:
 				picked = c
 				break
 		if not picked.is_finite():
-			## 四方位都塞不下：720 基准下桌面只有 668 高，448×328 的放映卡与居中节点
-			## 垂直方向正好差几像素（上方 −9、下方 742）。这时把卡压到「上方可用高」以内
-			## 再贴顶放下 —— 内容区本来就有滚动条，少 17px 视觉无感。
-			var avail_h := maxf(180.0, t.position.y - 8.0 - 14.0)
-			if avail_h < cs.y:
-				card.set_inner_height(avail_h - SysWindow.PAD * 2.0)
-				cs = card.size
+			## 四方位都塞不下（常见于节点移动后锚位变化）。
+			## 时刻记忆卡（非 play）：不再压缩卡高。旧版压到「上方可用高」，注释以为内容区
+			## 有滚动条；但 content 是 VBoxContainer、body 不裁剪，压缩高度 = 正文溢出框外。
+			## 保持 _fit_height 算出的完整高度贴顶放置，允许盖住节点：临时放映卡内容完整优先。
+			## 小剧场（play）保留旧压缩：它有固定尺寸和头像，压缩后仍能完整避开节点。
+			if card.is_play():
+				var avail_h := maxf(180.0, t.position.y - 8.0 - 14.0)
+				if avail_h < cs.y:
+					card.set_inner_height(avail_h - SysWindow.PAD * 2.0)
+					cs = card.size
 			picked = Vector2(cx, t.position.y - cs.y - 14.0)
 		pos = picked
 	pos.x = clampf(pos.x, Desktop.MEM_CARD_MIN_X, area.x - card.size.x - 8.0)

@@ -339,9 +339,13 @@ func _drop_targets() -> Array:
 		out.append({"id": "clue-win", "rect": desk._ledger_win.get_global_rect(), "inset": 10.0,
 			"depth": _target_depth(desk._ledger_win)})
 	## K5：「拖场景到档案图标 = 前往」是已废弃的场景前往，不再作为落点。
-	## 档案图标仍由 `_drop_blocker_at()` 拦截并给出说明，避免卡片穿透到画布。
+	## 时刻节点化之后：档案图标 / 档案窗 = 时刻的收纳落点（拖上去 = 收进档案）。
+	if desk._archive_win != null and is_instance_valid(desk._archive_win) \
+			and desk._archive_win.is_visible_in_tree():
+		out.append({"id": "archive-win", "rect": desk._archive_win.get_global_rect(), "inset": 10.0,
+			"depth": _target_depth(desk._archive_win)})
 	for pair in [["bag-dock", "icon_bag"], ["clue-icon", "icon_clue"], ["tec-dock", "icon_tec"],
-			["infer-icon", "icon_infer"]]:
+			["infer-icon", "icon_infer"], ["archive-icon", "icon_goto"]]:
 		var ic: Control = desk._desk.get_node_or_null("icons/" + String(pair[1])) as Control
 		if ic != null and ic.is_visible_in_tree():
 			out.append({"id": String(pair[0]), "rect": ic.get_global_rect(), "inset": 0.0,
@@ -484,12 +488,8 @@ func _handle_card_drop(key: String, at_global: Vector2) -> bool:
 
 
 ## K5：已退役的落点不再「生效」，但仍要挡住卡片并说清原因（不能穿透到画布）。
-func _drop_blocker_at(at_global: Vector2) -> String:
-	var goto_icon := desk._desk.get_node_or_null("icons/icon_goto") as Control \
-		if desk._desk != null and is_instance_valid(desk._desk) else null
-	if goto_icon != null and goto_icon.is_visible_in_tree() \
-			and goto_icon.get_global_rect().has_point(at_global):
-		return "档案只收时间点：场景请双击展开；时间点请从档案窗前往。"
+## 档案图标已升级成「时刻收纳」落点（见 `_drop_target_at`），不再需要在这里拦截。
+func _drop_blocker_at(_at_global: Vector2) -> String:
 	return ""
 
 
@@ -549,6 +549,14 @@ func _dispatch_drop(key: String, target_id: String, _at_global: Vector2, source:
 				_store_into(GraphState.LEDGER, key)
 			else:
 				_restash_to(key, GraphState.LEDGER, label)
+		"archive-icon", "archive-win":
+			## 档案只收时刻节点；别的节点拖上来给出说明，不能穿透。
+			if kind != "time":
+				_reject_drop("「档案」只收时刻节点。场景双击展开，物 / 人 / 证各有自己的去处。")
+			elif source != "canvas":
+				_reject_drop("「%s」已经在「档案」里了。" % label)
+			else:
+				_store_into_archive(key)
 		"tec-dock", "tec-avatar", "tec-chip":
 			if kind == "evidence":
 				_reject_drop(desk.people._evidence_tec_message(tier))
@@ -648,6 +656,19 @@ func _store_into(where: String, key: String) -> void:
 	desk.card_ui._apply_hidden()
 	_refresh_storage_wins()
 	desk._show_toast("「%s」收进「%s」" % [n.label, target_name])
+	desk.session._commit(before)
+
+
+## 把时刻卡收进档案（画布 → 档案）。收纳只改 `stored`，不删图数据，
+## 所以页眉页签、档案清单都能照常列出这一天。
+func _store_into_archive(key: String) -> void:
+	var n := desk.graph.node(key)
+	var before := desk._save.snapshot()
+	if not desk.graph.archive_store(key):
+		return
+	desk.card_ui._apply_hidden()
+	desk.narrative._refresh_archive_win()
+	desk._show_toast("「%s」收进「档案」" % n.label)
 	desk.session._commit(before)
 
 

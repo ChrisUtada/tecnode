@@ -75,11 +75,18 @@ func _test_desktop() -> void:
 	if win == null or not is_instance_valid(win):
 		return
 	var rows: Array = win.rows_info()
-	check("档案窗三档", rows.size() == 3, str(rows.size()))
+	check("档案初始为空（时刻都在画布上）", rows.is_empty(), str(rows.size()))
+	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0704"))
+	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0602"))
+	win.refresh_archive()
+	rows = win.rows_info()
+	check("收纳后档案两档", rows.size() == 2, str(rows.size()))
 	if rows.size() >= 2:
-		check("第二行是 7月4日", String(rows[1]["label"]) == "7月4日", str(rows[1]))
-	if rows.size() >= 3:
-		check("第三行是 6月2日", String(rows[2]["label"]) == "6月2日", str(rows[2]))
+		check("第一行是 7月4日", String(rows[0]["label"]) == "7月4日", str(rows[0]))
+		check("第二行是 6月2日", String(rows[1]["label"]) == "6月2日", str(rows[1]))
+	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0704"))
+	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0602"))
+	win.refresh_archive()
 
 	# S6：切到 7/4 放映卡时镜头对焦到发生地点（花园），对齐 Web applyTimeNow。
 	scene.debug.dbg_set_time("SCENES_0704")

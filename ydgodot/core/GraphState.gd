@@ -109,6 +109,9 @@ const ROSTER_PINNED_DESC := {"CHARS_EXEC": "推演桌布中央的执行者，长
 const BAG := "BAG"                # 物品：收物与词
 const LEDGER := "LEDGER"          # 证据：只收证
 const MATRIX := "MATRIX"          # 推演桌布：归位的证
+## 档案：收「时刻节点」。时刻不是现场的一部分，用不到时就收进档案，
+## 要回顾再从档案取出放回画布 —— 与袋 / 册同一套收纳语义。
+const ARCHIVE := "ARCHIVE"
 
 ## 五感顺序与显示名以 MatrixState.SENSES / SENSE_NAMES 为唯一来源。
 
@@ -181,6 +184,10 @@ func add_node(kind: String, id: String) -> NodeState:
 		var ev := case_def.evidence_of(id) if case_def != null else null
 		## 证据是玩家已经拿到的知识，不随时刻 / 折叠容器消失。
 		ns.apply_evidence(ev, captured.has(id))
+	## 时间节点是**画布上的常驻根**：切到哪一档都要在，也不能被折叠容器藏掉。
+	## （位置 / 拖动与其它节点同规则，交给布局，不另设「时间轴」）
+	if kind == "time":
+		ns.always_visible = true
 	nodes[key] = ns
 	return ns
 
@@ -635,6 +642,10 @@ func char_now_met(id: String) -> bool:
 func visible_node(n: NodeState) -> bool:
 	if n.is_empty() or hidden.has(n.key) or stored.has(n.key):
 		return false
+	## 时刻卡只是「现在」这张桌面上的入口：进到任一刻（包括它自己那一刻）都不显示 ——
+	## 页眉页签已经标着当前是哪一刻，画布上再画一张只会重复，还挡现场。
+	if n.kind == "time":
+		return time == PRESENT_TIME
 	## 没有场景上下文的常驻节点（例如教学期由 TEC 直接调出的「调查员」人物）：
 	## 显式豁免「必须在已探索场景里」的判定，避免拖拽收尾 / 收纳重算把它藏掉。
 	if n.always_visible:
@@ -721,6 +732,19 @@ func bag_store(key: String) -> bool:
 	n.bag_from = n.home_scene
 	n.pinned = false
 	stored[key] = BAG
+	recompute_hidden()
+	return true
+
+
+## 收进档案：只有「时刻」能进（现场 / 物 / 人 / 证各有自己的去处）。
+func archive_store(key: String) -> bool:
+	var n := node(key)
+	if n.is_empty() or stored.has(key):
+		return false
+	if n.kind != "time":
+		return false
+	n.pinned = false
+	stored[key] = ARCHIVE
 	recompute_hidden()
 	return true
 

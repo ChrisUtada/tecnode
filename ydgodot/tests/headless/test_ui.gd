@@ -311,11 +311,14 @@ func _initialize() -> void:
 			and float(cw_stripes.get("line_right")) <= cw_bar.size.x,
 		"%s / bar %s" % [cw_stripes.size, cw_bar.size])
 	var cw_plate := case_win.get_node_or_null("bar/title_plate") as ColorRect
-	check("标题栏白衬底在横纹之上、标题之下",
-		cw_plate != null and cw_plate.color.is_equal_approx(TecTheme.CARD)
+	check("标题栏底片在横纹之上、标题之下（色同窗面 BG）",
+		cw_plate != null and cw_plate.color.is_equal_approx(TecTheme.BG)
 			and cw_plate.mouse_filter == Control.MOUSE_FILTER_IGNORE
-			and is_equal_approx(cw_plate.size.y, SysWindow.BAR_H - 1.0)
+			and is_equal_approx(cw_plate.size.y, SysWindow.BAR_H - 2.0)
 			and cw_plate.size.x <= cw_bar.size.x)
+	check("标题底片下移避开窗框顶描边",
+		cw_plate != null and is_equal_approx(cw_plate.position.y, 1.0),
+		str(cw_plate.position.y) if cw_plate != null else "null")
 	var frame_bg := scene.get_node_or_null("desk/case_win/bg") as Panel
 	check("案件窗底板是程序化 Panel", frame_bg != null)
 	if frame_bg != null:
@@ -497,13 +500,14 @@ func _initialize() -> void:
 	#     Godot 合并成同一条表，悬停高亮与松手分派共用 —— 不会"亮了却不生效"。
 	var ids: Array = scene.debug.dbg_drop_target_ids()
 	var whitelist := ["chat-win", "bag-win", "clue-win", "bag-dock", "clue-icon",
-		"tec-dock", "infer-icon", "tec-avatar", "tec-chip", "mx-board"]
+		"tec-dock", "infer-icon", "tec-avatar", "tec-chip", "mx-board",
+		"archive-icon", "archive-win"]
 	var stray: Array = []
 	for did in ids:
 		if not whitelist.has(String(did)):
 			stray.append(did)
-	check("K5 落点 id 全部在 10 项白名单内（档案不再是落点）", stray.is_empty(), str(stray))
-	check("K5 档案图标已从落点表移除", not ids.has("goto-icon"), str(ids))
+	check("K5 落点 id 全部在白名单内（档案已升级为时刻收纳落点）", stray.is_empty(), str(stray))
+	check("K5 档案图标是时刻收纳落点", ids.has("archive-icon"), str(ids))
 	var icons_all := true
 	for need in ["bag-dock", "clue-icon", "tec-dock", "infer-icon"]:
 		if not ids.has(need):
@@ -519,8 +523,8 @@ func _initialize() -> void:
 			scene.debug.dbg_handle_card_drop(k_goto, goto_icon.get_global_rect().get_center()))
 		check("K5 档案拒收不改探索状态",
 			(scene.debug.dbg_state()["explored"] as Array) == before_explored)
-		check("K5 档案拒收给 warning toast",
-			scene.debug.dbg_toast_text().contains("档案") and scene.debug.dbg_toast_text().contains("时间点"),
+		check("K5 档案拒收给 warning toast（只收时刻节点）",
+			scene.debug.dbg_toast_text().contains("档案") and scene.debug.dbg_toast_text().contains("时刻"),
 			scene.debug.dbg_toast_text())
 
 	# 5) 推演图标：证能归位，非证给提示
