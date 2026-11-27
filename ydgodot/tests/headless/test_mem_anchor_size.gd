@@ -13,7 +13,7 @@ func _initialize() -> void:
 	await create_timer(0.5).timeout
 
 	# 打开真实的 7月4日 记忆卡（内容多，fit 后卡片较高）
-	scene.narrative._open_time_card("SCENES_0704")
+	scene.debug.dbg_open_time_card("SCENES_0704")
 	await process_frame
 	await process_frame
 	await create_timer(0.5).timeout
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	# 并反复重锚（模拟节点移动触发的重锚），验证卡高始终不被压缩。
 	var anchor_key: String = "loc:SCENES_garden"
 	for i in range(6):
-		scene.narrative._anchor_card_to(m, anchor_key)
+		scene.debug.dbg_reanchor_mem(m, anchor_key)
 		await process_frame
 		check("重锚%d后卡高未压缩" % i, is_equal_approx(m.size.y, full_h),
 			"%f -> %f" % [full_h, m.size.y])

@@ -246,3 +246,21 @@ func dbg_store(kind: String) -> bool:
 	return true
 
 
+
+
+# ── 时刻节点接缝（时间场景节点化后：建卡 / 重排 / 记忆卡锚定）───────────────
+
+func dbg_spawn_card(key: String) -> NodeCard:
+	return desk.canvas._spawn_card(key)
+
+
+func dbg_layout_now(animated := false) -> void:
+	desk.canvas._layout_force(animated, true)
+
+
+func dbg_open_time_card(tid: String) -> void:
+	desk.narrative._open_time_card(tid)
+
+
+func dbg_reanchor_mem(card: MemCard, anchor_key: String) -> void:
+	desk.narrative._anchor_card_to(card, anchor_key)

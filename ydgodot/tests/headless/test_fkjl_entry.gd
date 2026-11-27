@@ -94,6 +94,7 @@ func _test_desktop() -> void:
 	var garden: NodeCard = scene.debug.dbg_cards().get("loc:SCENES_garden", null)
 	check("花园卡在画布上", garden != null)
 	if garden != null:
-		var expect: Vector2 = scene._stage.size * 0.5 - garden.visual_center() * scene._view_k
-		check("切 7/4 镜头对焦到花园", (scene._view_pos - expect).length() < 1.0,
-			"实际=%s 期望=%s" % [str(scene._view_pos), str(expect)])
+		var k: float = scene.debug.dbg_view_k()
+		var expect: Vector2 = scene.debug.dbg_stage_size() * 0.5 - garden.visual_center() * k
+		check("切 7/4 镜头对焦到花园", (scene.debug.dbg_view_pos() - expect).length() < 1.0,
+			"实际=%s 期望=%s" % [str(scene.debug.dbg_view_pos()), str(expect)])

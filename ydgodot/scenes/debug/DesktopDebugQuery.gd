@@ -276,3 +276,8 @@ func dbg_last_ending_id() -> String:
 	return desk._last_ending_id
 
 
+
+
+## 画布可视区尺寸（时刻卡位置 / 镜头对焦的期望值算它，别让测试直接摸 `_stage`）。
+func dbg_stage_size() -> Vector2:
+	return desk._stage.size if desk._stage != null and is_instance_valid(desk._stage) else Vector2.ZERO

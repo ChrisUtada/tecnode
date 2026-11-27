@@ -59,7 +59,7 @@ func _initialize() -> void:
 	check("关闭的页签不存在", strip.get_node_or_null("tab_SCENES_0704") == null)
 
 	# 关掉的页签只是「视图状态」：再回到该档（画布节点 / 剧情 / 档案取出后双击）就会重开
-	scene.narrative._select_time("SCENES_0704")
+	scene.debug.dbg_set_time("SCENES_0704")
 	await process_frame
 	await process_frame
 	check("重回该档切到 7月4日", scene.graph.time == "SCENES_0704", scene.graph.time)
