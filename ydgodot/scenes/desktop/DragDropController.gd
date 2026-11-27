@@ -285,7 +285,10 @@ func _drop_card_mirror(card: NodeCard) -> void:
 ## 松手：落点由 `_handle_card_drop` 分派；没命中就停在松手处并把坐标写回数据
 func _on_card_drag_finished(key: String, pos: Vector2, handled: bool) -> void:
 	## 松手后的 spring_back 会走 0.3s；这段期间连线必须跟着卡片走，不能停在落点。
+	## 必须 _wake_process()：Desktop 空闲会 set_process(false)，不唤醒则 follow_frames
+	## 不被消费、每帧重绘不发生，连线会停在旧端点直到 spring_finished 才一次性跳回。
 	desk.canvas._follow_frames = maxi(desk.canvas._follow_frames, 40)
+	desk._wake_process()
 	var finished_card: NodeCard = desk._cards.get(key, null)
 	_drop_card_mirror(finished_card)
 	desk._drag_key = ""
@@ -453,7 +456,12 @@ func _clear_drop_over() -> void:
 
 
 func _on_card_spring_finished(_key: String) -> void:
-	desk.canvas._repaint_edges()
+	## A 修复后：松手弹回由 follow_frames 逐帧重绘连线（40 帧 > 300ms 补间）。
+	## 补间结束时 follow 通常仍有余量，此刻再重绘一次是同位置的冗余操作，跳过即可，
+	## 避免「节点已停、线又重画一遍」的潜在微跳。仅当没有 follow 覆盖时才兜底重绘
+	## （例如未走 _on_card_drag_finished 的弹回路径，兼容钩子 / 程序化 spring_back）。
+	if desk.canvas._follow_frames <= 0:
+		desk.canvas._repaint_edges()
 
 
 ## 松手分派：命中落点即消费（卡片回原位）。返回 true 表示已被落点接管。

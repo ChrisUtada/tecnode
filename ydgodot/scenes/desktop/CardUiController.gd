@@ -269,7 +269,10 @@ func _toggle_container(kind: String, id: String) -> void:
 		desk.canvas._sync_card_shell(desk._cards[desk.graph.key_of(kind, id)])
 	desk.canvas._relayout(true)
 	if kind == "loc":
-		_show_narr(id)
+		## 只在首次展开弹叙事：折叠再展开 / 重复双击不再打扰（详情窗「重看场景叙事」可随时重放）。
+		## was_explored 在 reveal_container 写 explored 之前读取，恰为首次判据，且已进存档。
+		if not was_explored:
+			_show_narr(id)
 		desk.session._set_crumb(desk.session._case_label() + " // " + desk.case_def.scene_title(id))
 	else:
 		desk._show_toast("展开了「%s」" % desk.case_def.label_of(kind, id))
