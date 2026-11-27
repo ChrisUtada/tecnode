@@ -3,7 +3,7 @@ extends SysWindow
 ## 收纳窗（物品 / 证据共用一个类，只差标题与收录规则）
 ##
 ## 对齐 Web 版的 bag-win / clue-win：窗里是一份清单，每行一条；
-## 单击一行 = 取回画布（回到窗旁边的位置）。
+## 取回 / 上推演统一走拖出（对齐 MatrixWin 口径），行内不再放状态按钮。
 ## 物品收物与词；证据只收证（规则在 GraphState.ledger_store 里）。
 
 ## 请求取回（窗口只表达意图；真正的 graph.take_back 由桌面控制器执行）
@@ -71,9 +71,9 @@ func refresh_store() -> void:
 		_rows.remove_child(c)
 		c.queue_free()
 	if list.is_empty():
-		var hint := "「物品」还是空的。把物与词拖到左侧「物品」图标或窗口上收纳；点一行可取回。"
+		var hint := "「物品」还是空的。把物与词拖到左侧「物品」图标或窗口上收纳；拖出清单行放回画布。"
 		if store_kind == GraphState.LEDGER:
-			hint = "「证据」还是空的。把证拖到左侧「证据」图标或窗口上收纳；点一行可取回。"
+			hint = "「证据」还是空的。把证拖到左侧「证据」图标或窗口上收纳；拖出清单行放回画布或推演桌布。"
 		var empty := TecTheme.label(hint, TecTheme.FS_BODY, TecTheme.MUTED)
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.custom_minimum_size = Vector2(180.0, 0)
@@ -83,7 +83,8 @@ func refresh_store() -> void:
 		_rows.add_child(_make_row(String(key)))
 
 
-## 一行：标签 + 「取回」按钮；**整行可按住拖走**（Web `06-storage.js` 的行拖拽）
+## 一行：纯标签（无按钮）；**整行可按住拖走**（Web `06-storage.js` 的行拖拽）。
+## 拖出到画布 = 取回；拖到推演图标 / 桌布 = 上推演。
 func _make_row(key: String) -> Control:
 	var n := graph.node(key)
 	## D2：清单行不再做成独立盒子，只留底部 1px 发丝线。
@@ -126,36 +127,11 @@ func _make_row(key: String) -> Control:
 			src.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			text_col.add_child(src)
 
-	var actions := HBoxContainer.new()
-	actions.size_flags_horizontal = Control.SIZE_SHRINK_END
-	actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	actions.add_theme_constant_override("separation", 4)
-	actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hb.add_child(actions)
-
-	if store_kind == GraphState.LEDGER:
-		var to_mx := TecTheme.button("去推演")
-		to_mx.tooltip_text = "把这条证放到推演桌布"
-		to_mx.custom_minimum_size = Vector2(54, 22)
-		to_mx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		to_mx.add_theme_font_size_override("font_size", TecTheme.FS_BODY)
-		to_mx.pressed.connect(func():
-			if writes_enabled:
-				to_matrix.emit(key))
-		to_mx.disabled = not writes_enabled
-		_action_btns.append(to_mx)
-		actions.add_child(to_mx)
-
-	var btn := TecTheme.button("取回画布")
-	btn.custom_minimum_size = Vector2(66, 22)
-	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	btn.add_theme_font_size_override("font_size", TecTheme.FS_BODY)
-	btn.pressed.connect(func():
-		if writes_enabled:
-			_take(key))
-	btn.disabled = not writes_enabled
-	_action_btns.append(btn)
-	actions.add_child(btn)
+	## K2 统一口径（对齐 MatrixWin 2026-10-25 改判）：行内不再放任何会改变状态的按钮。
+	## 旧版「取回画布」「去推演」按钮是行的子节点，会被 `_on_row_input` 的
+	## `accept_event()` 吞掉，真实点击永远收不到（已实证）。取回 / 上桌布统一走拖出：
+	## 拖出清单行 → 画布 = 取回，拖到推演图标 / 桌布 = 上推演。
+	## 保留 take_requested / to_matrix 信号供桌面侧与调试钩子使用。
 	return row
 
 
@@ -173,7 +149,9 @@ func _on_row_input(ev: InputEvent, key: String) -> void:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			row_pressed.emit(key, store_kind, mb.global_position)
-			accept_event()
+			## 不再 accept_event：它原本只为防止事件传给行内的「取回 / 去推演」子按钮；
+			## 按钮已移除，吞掉事件不再有必要。Desktop._input 在 viewport 层收事件，
+			## 不受此影响；行拖与单击取回仍由桌面 sdrag 会话接管。
 
 
 func _take(key: String) -> void:

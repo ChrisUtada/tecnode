@@ -341,7 +341,7 @@ func _tec_next_hint() -> String:
 		hints.append("操作：双击「推演」，把证放到推演桌布上。")
 		hints.append("明示：桌布空着不会触发推演——先放至少一条证，再长按执行者。")
 	else:
-		hints.append("操作：长按桌布中央的执行者推演；不对就把证取回画布再换。")
+		hints.append("操作：长按桌布中央的执行者推演；不对就把证拖出桌布再换。")
 		hints.append("明示：配方要正好匹配——多一条、少一条都会失败；先在日志里核对已有的证。")
 	## G11：场上有带密码锁、且 TEC 有专属反应的东西时，直接把「拖给我」说明白。
 	for key in desk.graph.nodes.keys():

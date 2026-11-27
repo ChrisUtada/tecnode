@@ -7,11 +7,22 @@ const DASH := 6.0
 const WIDTH := 2.0
 
 var _outline := Rect2()
+## TidyFeel：落点高亮做轻微呼吸（对齐 draw_folder_hover_highlight 的就绪感）。
+## 只改描边宽度/颜色相位，不改 outline_rect —— 测试对该矩形有精确断言。
+var _phase := 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	set_process(true)
+
+
+func _process(dt: float) -> void:
+	if not visible:
+		return
+	_phase = wrapf(_phase + dt * 4.0, 0.0, TAU)
+	queue_redraw()
 
 
 func show_rect(rect: Rect2) -> void:
@@ -38,11 +49,14 @@ func _draw() -> void:
 		return
 	var r := _outline
 	var col := TecTheme.LINE
+	## 呼吸期在 0..1 之间浮动，仅影响线宽（1.5~2.5），颜色始终是同一支墨。
+	var pulse := 0.5 + 0.5 * sin(_phase)
+	var w := WIDTH - 0.5 + pulse
 	draw_dashed_line(Vector2(r.position.x, r.position.y),
-		Vector2(r.end.x, r.position.y), col, WIDTH, DASH, true, false)
+		Vector2(r.end.x, r.position.y), col, w, DASH, true, false)
 	draw_dashed_line(Vector2(r.position.x, r.end.y),
-		Vector2(r.end.x, r.end.y), col, WIDTH, DASH, true, false)
+		Vector2(r.end.x, r.end.y), col, w, DASH, true, false)
 	draw_dashed_line(Vector2(r.position.x, r.position.y),
-		Vector2(r.position.x, r.end.y), col, WIDTH, DASH, true, false)
+		Vector2(r.position.x, r.end.y), col, w, DASH, true, false)
 	draw_dashed_line(Vector2(r.end.x, r.position.y),
-		Vector2(r.end.x, r.end.y), col, WIDTH, DASH, true, false)
+		Vector2(r.end.x, r.end.y), col, w, DASH, true, false)

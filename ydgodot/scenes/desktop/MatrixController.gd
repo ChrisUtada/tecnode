@@ -110,7 +110,7 @@ func _assign_to_matrix(key: String) -> bool:
 	return true
 
 
-## K2：桌布线索引单击 = 看详情，和画布节点同一套语义（取回只走按钮 / 拖出）。
+## K2：桌布线索引单击 = 看详情，和画布节点同一套语义（取回只走拖出）。
 func _on_matrix_chip_shown(key: String) -> void:
 	if desk.graph == null or not desk.graph.nodes.has(key):
 		return

@@ -4,11 +4,11 @@ extends SysWindow
 ##
 ## 五感锚点环绕中央执行者，归位的线索按感官叠在锚点下方；
 ## 外圆 + 五芒星构成逻辑阵列，长按执行者 2.5 秒描线并触发推演。
-## 线索卡可拖出桌布 / 双击取回画布。
+## 线索卡：单击看详情，拖出桌布放回画布。
 
 signal clue_dropped(key: String, at_global: Vector2)
 signal clue_taken(key: String)
-## K2：单击线索卡 = 看详情（与画布双击语义对齐），取回改由卡上的「取回」按钮承担。
+## K2：单击线索卡 = 看详情（与画布双击语义对齐），取回走拖出桌布。
 signal clue_shown(key: String)
 signal inference_requested
 signal seed_dropped(at_global: Vector2)
@@ -87,7 +87,7 @@ func setup_matrix(p_graph: GraphState, p_case: CaseLoader) -> void:
 	_build_executor()
 	_build_seed_pop()
 
-	_hint = TecTheme.label("长按执行者推演 · 单击证看详情，点「取回」或拖出桌布放回画布", TecTheme.FS_BODY, TecTheme.MUTED)
+	_hint = TecTheme.label("长按执行者推演 · 单击证看详情，拖出桌布放回画布", TecTheme.FS_BODY, TecTheme.MUTED)
 	_hint.position = Vector2(12, BOARD_H - 20)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_board.add_child(_hint)

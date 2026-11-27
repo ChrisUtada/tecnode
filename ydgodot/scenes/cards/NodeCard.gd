@@ -158,6 +158,10 @@ var _spring: Tween = null
 ## 入场动画补间（play_pop 建的；拖动 / 聚焦改外观时不与它打架）
 var _pop: Tween = null
 var _popping := false
+## TidyFeel：镜像拖动倾斜与落定反馈补间。独立于 _spring（位置）与 _pop（入场），
+## 三者互不 kill，避免落定挤压时把位置弹回或入场动画掐掉。
+var _tilt_tween: Tween = null
+var _land_tween: Tween = null
 
 
 class DashBorder extends Control:
@@ -652,6 +656,11 @@ func set_home(p: Vector2) -> void:
 	if _spring != null and _spring.is_valid():
 		_spring.kill()
 	_spring = null
+	## TidyFeel：硬定位 = 清掉上一次落定的挤压/倾斜残留，否则取回时
+	## scale 补间还在跑会让 get_global_rect() 尺寸偏几个像素，落点判定失准。
+	_kill_tidy_tweens()
+	scale = Vector2.ONE
+	rotation = 0.0
 	_home = p
 	position = p
 
@@ -917,3 +926,44 @@ func _strip_input(c: Node) -> void:
 		ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for ch in c.get_children():
 		_strip_input(ch)
+
+
+# ── TidyFeel 手感反馈 ──────────────────────────────────────────────
+## 镜像卡跟手时按速度轻微倾斜（对齐 TidyUp 的 angle_spring_*）。
+## 只改 rotation，不改 position / scale —— 后两者由 Desktop 同步与缩放档断言占用。
+func mirror_tilt(v: Vector2) -> void:
+	var target := TidyFeel.tilt_for_velocity(v)
+	rotation = target
+
+
+## 落定反馈：位置回弹由 spring_back 负责，这里叠加角度摆动 + 挤压回弹 + 轻震。
+## 用独立补间，绝不触碰 position（_spring 独占）与 _pop（入场独占）。
+func play_land_feedback() -> void:
+	TidyFeel.play_sfx(TidyFeel.SFX_LAND)
+	_kill_tidy_tweens()
+	# 角度：从当前倾斜弹回 0，带一次轻微过冲
+	_tilt_tween = create_tween()
+	_tilt_tween.tween_property(self, "rotation", 0.0, TidyFeel.ANGLE_TIME) \
+		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	# 挤压：y 压 x 张，再回正（对齐 squash_spring_strength/damping）。
+	# 用的是镜像卡刚退场后的原卡；不动 position，避免与 spring_back / 坐标写回打架。
+	var squash := TidyFeel.squash_at(0.5)
+	var base := Vector2.ONE
+	# 先直接落一帧最大变形，避免 tween 首帧还没推进导致"落定没反馈"的空档
+	scale = base * squash
+	_land_tween = create_tween()
+	_land_tween.tween_property(self, "scale", base * squash, 0.07) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_land_tween.tween_property(self, "scale", base, TidyFeel.SQUASH_TIME) \
+		.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	# 收尾复位角度，避免弹性补间残留浮点误差
+	_tilt_tween.finished.connect(func(): rotation = 0.0)
+
+
+func _kill_tidy_tweens() -> void:
+	if _tilt_tween != null and _tilt_tween.is_valid():
+		_tilt_tween.kill()
+	if _land_tween != null and _land_tween.is_valid():
+		_land_tween.kill()
+	_tilt_tween = null
+	_land_tween = null

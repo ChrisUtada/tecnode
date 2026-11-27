@@ -7,6 +7,10 @@ const StorageWinScene := preload("res://scenes/windows/StorageWin.tscn")
 
 var desk: Desktop
 
+## TidyFeel：镜像跟手倾斜的速度采样（上一帧指针全局坐标 / 时间）
+var _last_mirror_at := Vector2.ZERO
+var _last_mirror_ms := 0
+
 
 func _take_from_store(key: String, _unused: String) -> void:
 	if key == "":
@@ -210,9 +214,23 @@ func _on_card_drag_moved(key: String, at_global: Vector2) -> void:
 			var from_global: Vector2 = desk._card_layer.get_global_transform() * card.visual_center()
 			desk._drag_line.set_ghost(inv * from_global, inv * at_global)
 	_sync_card_mirror(card)
+	_tilt_mirror(at_global)
 	_update_drop_over(at_global)
 	desk._edges_dirty = true
 	desk._wake_process()
+
+
+## TidyFeel：按指针速度给镜像卡一点倾斜（角度回弹在落定时由 play_land_feedback 收尾）。
+func _tilt_mirror(at_global: Vector2) -> void:
+	if desk._card_mirror == null or not is_instance_valid(desk._card_mirror):
+		return
+	var now := Time.get_ticks_msec()
+	if _last_mirror_ms > 0:
+		var dt := maxf(float(now - _last_mirror_ms), 1.0) / 1000.0
+		var v := (at_global - _last_mirror_at) / dt
+		desk._card_mirror.mirror_tilt(v)
+	_last_mirror_at = at_global
+	_last_mirror_ms = now
 
 
 func _mount_card_mirror(card: NodeCard) -> void:
@@ -252,12 +270,16 @@ func _sync_card_mirror(card: NodeCard) -> void:
 
 ## 松手换身回来：镜像销毁、原卡按数据可见性复位（后续的弹回 / 收纳 / 消费各走各路）
 func _drop_card_mirror(card: NodeCard) -> void:
+	_last_mirror_ms = 0
 	if desk._card_mirror != null and is_instance_valid(desk._card_mirror):
 		desk._card_mirror.queue_free()
-	desk._card_mirror = null
+		desk._card_mirror = null
 	if card != null and is_instance_valid(card):
 		card.set_ghost(false)
 		card.visible = desk.graph.visible_node(desk.graph.node(card.card_key))
+		## TidyFeel：松手在原卡上叠加落定反馈（角度回弹 + 挤压 + 轻震 + 音效接口）。
+		## 必须与 set_ghost(false) 之后调用，避免 alpha 与入场 pop 抢 scale。
+		card.play_land_feedback()
 
 
 ## 松手：落点由 `_handle_card_drop` 分派；没命中就停在松手处并把坐标写回数据
@@ -438,6 +460,8 @@ func _on_card_spring_finished(_key: String) -> void:
 func _handle_card_drop(key: String, at_global: Vector2) -> bool:
 	var target := _drop_target_at(at_global)
 	if not target.is_empty():
+		## TidyFeel：命中落点即播投放音占位（对齐 sndFile_pop）。
+		TidyFeel.play_sfx(TidyFeel.SFX_LAND)
 		_dispatch_drop(key, String(target["id"]), at_global, "canvas")
 		return true
 	var blocked := _drop_blocker_at(at_global)
@@ -465,6 +489,8 @@ func _drop_blocker_at(at_global: Vector2) -> String:
 func _reject_drop(text: String) -> void:
 	if text == "":
 		return
+	## TidyFeel：拒收音效占位（对齐 sndUi_unable），接素材时替换 TidyFeel.play_sfx 即可。
+	TidyFeel.play_sfx(TidyFeel.SFX_REJECT)
 	desk._log(text, "warn")
 	desk._show_toast(text, true)
 
