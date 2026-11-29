@@ -579,6 +579,10 @@ func _process(_dt: float) -> void:
 	if _mem_card != null and is_instance_valid(_mem_card) and narrative._mem_anchor_key != "" \
 		and canvas._move_twens.has(narrative._mem_anchor_key):
 		narrative._anchor_card_to(_mem_card, narrative._mem_anchor_key)
+	# 单人话语窗同样跟着锚点人物的补间走。
+	if _chat_win != null and is_instance_valid(_chat_win) and narrative._chat_anchor_key != "" \
+		and canvas._move_twens.has(narrative._chat_anchor_key):
+		narrative._anchor_chat_to(narrative._chat_anchor_key)
 	if _sdrag_key == "":
 		set_process(_has_process_work())
 		return
@@ -615,6 +619,9 @@ func _has_process_work() -> bool:
 		return true
 	if narrative != null and _mem_card != null and is_instance_valid(_mem_card) \
 			and narrative._mem_anchor_key != "" and canvas._move_twens.has(narrative._mem_anchor_key):
+		return true
+	if narrative != null and _chat_win != null and is_instance_valid(_chat_win) \
+			and narrative._chat_anchor_key != "" and canvas._move_twens.has(narrative._chat_anchor_key):
 		return true
 	return false
 

@@ -22,6 +22,12 @@ func _initialize() -> void:
 	scene.debug.dbg_activate("item:ITEM_shuzhuo")
 	for i in 20:
 		await process_frame
+	## 容器物品首次展开现在会弹叙事卡（对齐 Web），叙事在屏上时详情窗会让位；
+	## 本测试验的是详情窗布局，先清掉叙事再断言。
+	scene.debug.dbg_clear_narr()
+	scene.debug.dbg_refresh_detail(true)
+	for i in 5:
+		await process_frame
 	await _assert_fit("书桌（容器 + 重看叙事按钮）")
 
 	scene.debug.dbg_card_selected("loc:SCENES_garden")

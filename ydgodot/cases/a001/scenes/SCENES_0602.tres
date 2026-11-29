@@ -14,7 +14,7 @@ content = "6月2日，8点，身为助手的朱穗来到花园。与往常一样
 问问TEC
 更多访客记录"
 desc = "平常的一天。"
-node_items = PackedStringArray()
+node_items = PackedStringArray("ITEMS_fkjl")
 node_chars = PackedStringArray("CHARS_zs", "NPC_FB", "CHARS_luhengs", "CHARS_JS")
-node_locs = PackedStringArray("SCENES_fkjl")
+node_locs = PackedStringArray()
 node_clues = PackedStringArray()

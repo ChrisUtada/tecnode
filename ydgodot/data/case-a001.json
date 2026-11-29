@@ -34,12 +34,11 @@
 	  "content": "书桌的左侧抽屉中放着一把手电筒和一本访客记录。",
 	  "desc": "抽屉中放着一把老式手电筒和一本访客记录。",
 	  "nodeItems": [
-        "ITEM_shoudiantong"
+		"ITEM_shoudiantong",
+        "ITEMS_fkjl"
 	  ],
 	  "nodeChars": [],
-	  "nodeLocs": [
-        "SCENES_fkjl"
-	  ],
+	  "nodeLocs": [],
 	  "nodeClues": []
 	},
 	"SCENES_body": {
@@ -129,21 +128,6 @@
 	  ],
 	  "nodeClues": []
 	},
-	"SCENES_fkjl": {
-	  "title": "访客记录",
-	  "content": "6月2日 9：00 - 10：30 朱穗的清洁时间\n6月2日 15：07 - 18：13 傅柏老师来访\n………………\n………………\n………………\n6月15日 9：00 - 10：30 朱穗的清洁时间\n6月15日 17：03 傅柏老师来访\n………………\n………………\n7月4日",
-	  "desc": "记录了每日到访花园的客人。",
-	  "nodeItems": [],
-	  "nodeChars": [
-		"CHARS_zs",
-        "NPC_FB"
-	  ],
-	  "nodeLocs": [
-		"SCENES_0602",
-        "SCENES_0704"
-	  ],
-	  "nodeClues": []
-	},
 	"SCENES_mdhm": {
 	  "title": "门的后面",
 	  "content": "撞击声从厚重的铁门后传来，只有靠得如此之近才能听到。你拉开了铁门，朱穗惊恐地看着你，一道铁栅栏挡在你们之间。\n在离朱穗不远的地上，一个满头白发的人蜷缩着。\n\n问问TEC",
@@ -166,30 +150,30 @@
 	  "title": "6月2日",
 	  "content": "6月2日，8点，身为助手的朱穗来到花园。与往常一样，朱穗需要将桌面上的文件整理归位，同时整理清洁整个花园。\n10点，完成所有工作的朱穗离开了花园。\n10点30分左右，植物所所长傅柏来访，并为陆珩松和槿杉拍摄了合影。\n\n问问TEC\n更多访客记录",
 	  "desc": "平常的一天。",
-	  "nodeItems": [],
+	  "nodeItems": [
+        "ITEMS_fkjl"
+	  ],
 	  "nodeChars": [
 		"CHARS_zs",
 		"NPC_FB",
 		"CHARS_luhengs",
         "CHARS_JS"
 	  ],
-	  "nodeLocs": [
-        "SCENES_fkjl"
-	  ],
+	  "nodeLocs": [],
 	  "nodeClues": []
 	},
 	"SCENES_0704": {
 	  "title": "7月4日",
 	  "content": "花园之中，G弦的咏叹调反复播放着，朱穗伏在书桌之上，看起来像是睡着了一般。\n全身包裹着绷带的陆珩松关掉了唱机，手中握着注射器，拖着沉重的脚步，慢慢靠近书桌……\n\n问问TEC\n更多访客记录",
 	  "desc": "一个特殊的日子。",
-	  "nodeItems": [],
+	  "nodeItems": [
+        "ITEMS_fkjl"
+	  ],
 	  "nodeChars": [
 		"CHARS_zs",
         "CHARS_luhengs"
 	  ],
-	  "nodeLocs": [
-        "SCENES_fkjl"
-	  ],
+	  "nodeLocs": [],
 	  "nodeClues": [],
 	  "hiddenClue": {
 		"ids": [
@@ -199,6 +183,23 @@
 	}
   },
   "items": {
+	"ITEMS_fkjl": {
+	  "label": "访客记录",
+	  "desc": "记录了每日到访花园的客人。",
+	  "content": "6月2日 9：00 - 10：30 朱穗的清洁时间\n6月2日 15：07 - 18：13 傅柏老师来访\n………………\n………………\n………………\n6月15日 9：00 - 10：30 朱穗的清洁时间\n6月15日 17：03 傅柏老师来访\n………………\n………………\n7月4日",
+	  "canBePicked": true,
+	  "baggable": true,
+	  "nodeItems": [],
+	  "nodeChars": [
+		"CHARS_zs",
+        "NPC_FB"
+	  ],
+	  "nodeLocs": [
+		"SCENES_0602",
+        "SCENES_0704"
+	  ],
+	  "nodeClues": []
+	},
 	"ITEM_taideng": {
 	  "label": "台灯",
 	  "desc": "花朵般的灯罩，木制的灯柱，一根铜线从灯罩中伸出，拉动它应该就能点亮台灯。",
@@ -1014,6 +1015,16 @@
           "CLUES_V_luheng"
 		]
 	  },
+	  "commands": [
+		{
+		  "type": "text",
+		  "label": "听他说",
+		  "value": "",
+		  "clues": [
+			"EVID_CI_lhs_word"
+		  ]
+		}
+	  ],
 	  "testimony": "EVID_CI_lhs_word",
 	  "testimonyTrigger": "CLUES_wmhj",
 	  "avatar": "res://assets/raw/lu.png",
@@ -1768,7 +1779,7 @@
 	  "label": "G弦上的咏叹调",
 	  "tier": "zheng",
 	  "sense": "hearing",
-	  "origin": "tec",
+	  "origin": "synth",
 	  "desc": "《G弦上的咏叹调》是德国作曲家巴赫（Johann Sebastian Bach 1685年3月21日—1750年7月28日）创作的《第三号管弦乐组曲》第二乐章主题。",
 	  "sourceText": "TEC 分析所得。"
 	},
@@ -1792,7 +1803,7 @@
 	  "label": "陆珩松的录音",
 	  "tier": "zheng",
 	  "sense": "hearing",
-	  "origin": "tec",
+	  "origin": "synth",
 	  "desc": "JS，当你听到这个录音的时候，我距离解开了所有的秘密只有一步之遥了。但我的时间已经不够了……我留下了足够你理解的笔记，也只有你能完成最后的步骤。现在，我可以安静等待死亡，以及与你重逢了。另外，在万事俱备之前，无论如何都不要拉开帘幕。",
 	  "sourceText": "TEC 分析所得。"
 	},
@@ -1808,7 +1819,7 @@
 	  "label": "鸟鸣",
 	  "tier": "zheng",
 	  "sense": "hearing",
-	  "origin": "tec",
+	  "origin": "synth",
 	  "desc": "隐隐约约听到类似鹦哥的鸣叫。",
 	  "sourceText": "TEC 分析所得。"
 	},

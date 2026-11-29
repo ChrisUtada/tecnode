@@ -189,24 +189,9 @@ func _on_card_activated(key: String) -> void:
 	var before := desk._save.snapshot()
 	var res := desk.combos.activate(key)
 	if res.is_empty():
-		if n.kind == "char":
-			## 挂载证言卡的人：双击 = 产出词卡并选中（详情窗显示话语全文）。
-			## 话语全文已由词卡承载，不再走对话窗；没挂词卡的人才按 talkQueue 说下一句。
-			var ch0 := desk.case_def.char_of(id)
-			if ch0 != null and ch0.testimony != null:
-				var tid := String(ch0.testimony.id)
-				var first := not desk.graph.has("evidence", tid)
-				var tkey := desk.graph.capture_evidence(tid, key)
-				desk.canvas._refresh_or_spawn_card(tkey)
-				desk.canvas._relayout()
-				_on_card_selected(tkey)
-				desk.session._commit(before)
-				## 首次拿到词卡就把这段话语播出来；之后再双击人物只产卡、不重播。
-				if first:
-					desk.narrative._open_word_speech(tid)
-				return
-			if _say_next_line(id):
-				return
+		## 没配命令的人物按 talkQueue 说下一句；配了 commands 的人走上面的通用产出。
+		if n.kind == "char" and _say_next_line(id):
+			return
 		return
 	_apply_outcome(res, key)
 	desk.session._commit(before)
@@ -268,14 +253,13 @@ func _toggle_container(kind: String, id: String) -> void:
 		desk._cards[desk.graph.key_of(kind, id)].refresh()
 		desk.canvas._sync_card_shell(desk._cards[desk.graph.key_of(kind, id)])
 	desk.canvas._relayout(true)
+	## 只在首次展开弹叙事：折叠再展开 / 重复双击不再打扰（详情窗「重看叙事」可随时重放）。
+	## 场景与容器物品（书桌 / 垃圾桶 / 访客记录）都有 content，统一弹，对齐 Web renarrScene(containerData)。
+	## was_explored 在 reveal_container 写 explored 之前读取，恰为首次判据，且已进存档。
+	if not was_explored:
+		_show_narr(id, kind)
 	if kind == "loc":
-		## 只在首次展开弹叙事：折叠再展开 / 重复双击不再打扰（详情窗「重看场景叙事」可随时重放）。
-		## was_explored 在 reveal_container 写 explored 之前读取，恰为首次判据，且已进存档。
-		if not was_explored:
-			_show_narr(id)
 		desk.session._set_crumb(desk.session._case_label() + " // " + desk.case_def.scene_title(id))
-	else:
-		desk._show_toast("展开了「%s」" % desk.case_def.label_of(kind, id))
 	desk.tec._on_first_expand(kind, id, was_explored)
 	desk.session._commit(before)
 
@@ -556,16 +540,33 @@ func _expand_scene(sid: String, show_narr: bool) -> void:
 	desk.tec._on_first_expand("loc", sid, was_explored)
 
 
-func _show_narr(sid: String) -> void:
-	var n := desk.graph.node(desk.graph.scene_key(sid))
+## 叙事卡：场景 / 容器物品统一走这里。sid 是数据 id，kind 决定去哪张表取正文 ——
+## Web 的 renarrScene(containerData(sid)) 对书桌 / 垃圾桶 / 访客记录也弹叙事，
+## 正文取 ItemDef.content（不是 desc）；场景则取 SceneDef.content。
+func _show_narr(sid: String, kind: String = "") -> void:
+	if kind == "":
+		## 详情窗「重看叙事」只给 id：按画布上实际节点判 kind（场景 / 物品容器）。
+		kind = "loc"
+		for prefix in ["item:", "loc:", "time:"]:
+			if desk.graph.nodes.has(String(prefix) + sid):
+				kind = String(prefix).trim_suffix(":")
+				break
+	var n := desk.graph.node(desk.graph.key_of(kind, sid))
 	if n.is_empty():
 		return
-	var body := desk.case_def.text_of(desk.graph.normalize_kind("loc", sid), sid)
+	var body := ""
+	if kind == "item":
+		var it := desk.case_def.item_of(sid)
+		body = it.content if it != null else ""
+	else:
+		body = desk.case_def.text_of(kind, sid)
+	if body.strip_edges() == "":
+		return
 	if desk._narr != null and is_instance_valid(desk._narr):
 		desk._narr.queue_free()
 	desk._narr = NarrCard.new()
 	desk._narr.name = "narr_card"
-	desk._narr.setup_narr(desk.case_def.scene_title(sid), body, 340, 300)
+	desk._narr.setup_narr(desk.case_def.label_of(kind, sid), body, 340, 300)
 	## W22：不再写死 (700,290)；按桌布实际尺寸收进视口。
 	var desk_size := desk._desk.size if desk._desk != null and is_instance_valid(desk._desk) else Vector2(desk._vw(), desk._vh())
 	desk._narr.position = Vector2(

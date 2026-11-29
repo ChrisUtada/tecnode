@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_odkgq")
 sense = "hearing"
+origin = "synth"
 id = "CLUES_nm"
 label = "鸟鸣"
 desc = "隐隐约约听到类似鹦哥的鸣叫。"

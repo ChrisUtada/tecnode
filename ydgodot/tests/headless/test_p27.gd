@@ -114,11 +114,13 @@ func _initialize() -> void:
 
 	# ── C4：场景通路（数据层）─────────────────────────────────────
 	# 数据里的真实通路：书桌正文「返回 [loc:SCENES_garden]」、尸体正文「返回 [loc:SCENES_garden]」。
-	# 无通路的样本：0602（只有 [loc:SCENES_fkjl]）⇄ 尸体（只有 [loc:SCENES_garden]）。
+	# 无通路的样本：0602（nodeLocs 空）⇄ 尸体（只有 [loc:SCENES_garden]）。
 	# ⚠ 0602 是**时间类场景**，节点 key 是 `time:SCENES_0602` —— 用 dbg_ensure 的返回值，别手写前缀。
+	# ⚠ 访客记录已改为容器物品 ITEMS_fkjl，不再是场景通路的一环。
 	var k0602: String = scene.debug.dbg_ensure("loc", "SCENES_0602")
 	var kbody: String = scene.debug.dbg_ensure("loc", "SCENES_body")
-	var kfkjl: String = scene.debug.dbg_ensure("loc", "SCENES_fkjl")
+	var kshuzhuo: String = scene.debug.dbg_ensure("item", "ITEM_shuzhuo")
+	var kgarden: String = scene.debug.dbg_ensure("loc", "SCENES_garden")
 	await process_frame
 	check("前提：0602 落成时间类节点（time: 前缀）", k0602 == "time:SCENES_0602", k0602)
 
@@ -139,14 +141,16 @@ func _initialize() -> void:
 		str(scene.graph.tried.keys()))
 
 	# ── C4：前往分派（界面层：展场景 + 记 act）────────────────────
-	check("前提：fkjl 还没探索",
-		not (scene.debug.dbg_state()["explored"] as Array).has("SCENES_fkjl"),
+	## 前段数据层 t1/t2 已展开过花园，这里显式清掉探索态再测「前往把它展开」。
+	scene.debug.dbg_unexplore("SCENES_garden")
+	check("前提：花园还没探索",
+		not (scene.debug.dbg_state()["explored"] as Array).has("SCENES_garden"),
 		str(scene.debug.dbg_state()["explored"]))
-	scene.debug.dbg_card_combo(k0602, kfkjl)
+	scene.debug.dbg_card_combo(kshuzhuo, kgarden)
 	await process_frame
 	await process_frame
 	check("C4 分派：目标场景被展开",
-		(scene.debug.dbg_state()["explored"] as Array).has("SCENES_fkjl"),
+		(scene.debug.dbg_state()["explored"] as Array).has("SCENES_garden"),
 		str(scene.debug.dbg_state()["explored"]))
 	check("C4 分派：案卷记一条「前往场景」", _log_has("前往场景"))
 

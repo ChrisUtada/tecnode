@@ -19,9 +19,11 @@
 [ext_resource type="Resource" uid="uid://bq2bg0dg2s18d" path="res://cases/a001/scenes/SCENES_0602.tres" id="17_323su"]
 [ext_resource type="Resource" uid="uid://dimlo8yu2en8i" path="res://cases/a001/scenes/SCENES_0704.tres" id="18_ymv3a"]
 [ext_resource type="Script" uid="uid://dxeogelwlsx1c" path="res://core/defs/CharDef.gd" id="19_1el3v"]
+[ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="cmd_base"]
+[ext_resource type="Script" uid="uid://brsrlok7gr67q" path="res://core/defs/commands/TextCommandDef.gd" id="cmd_text"]
 [ext_resource type="Script" uid="uid://db18133kvvrw1" path="res://core/defs/EvidenceFieldDef.gd" id="efd_script"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/FIELD_lhs_cause.tres" id="ef_cause"]
-[ext_resource type="Resource" path="res://cases/a001/evidence/EVID_CI_lhs_word.tres" id="tw_lhs"]
+[ext_resource type="Resource" uid="uid://dnvuspf2qkw8y" path="res://cases/a001/evidence/EVID_CI_lhs_word.tres" id="tw_lhs"]
 
 [sub_resource type="Resource" id="Resource_x3m33"]
 script = ExtResource("1_qq2g3")
@@ -103,6 +105,12 @@ script = ExtResource("16_rauka")
 scene = ExtResource("8_wpj6j")
 lines = Array[String](["死去的人没有回应……"])
 
+[sub_resource type="Resource" id="Resource_cmd_lhs_word"]
+script = ExtResource("cmd_text")
+clues = Array[ExtResource("9_g456c")]([ExtResource("tw_lhs")])
+value = ""
+label = "听他说"
+
 [resource]
 script = ExtResource("19_1el3v")
 id = "CHARS_luhengs"
@@ -114,6 +122,7 @@ fate = "死亡 · 吊颈"
 relation = "本案死者"
 debut = ExtResource("8_wpj6j")
 talk_queue = Array[String](["“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“没有人会死去。”", "“除了我……”"])
+commands = Array[ExtResource("cmd_base")]([SubResource("Resource_cmd_lhs_word")])
 scene_talks = Array[ExtResource("16_rauka")]([SubResource("Resource_q0b34"), SubResource("Resource_t70wi"), SubResource("Resource_s5xhg")])
 clue_reactions = Array[ExtResource("1_qq2g3")]([SubResource("Resource_x3m33"), SubResource("Resource_i0jii"), SubResource("Resource_rb0ru"), SubResource("Resource_7jimo"), SubResource("Resource_isqvn"), SubResource("Resource_6yaf8")])
 item_reactions = Array[ExtResource("1_qq2g3")]([SubResource("Resource_ib6wx"), SubResource("Resource_dspnl"), SubResource("Resource_58qmv"), SubResource("Resource_x2dx4")])

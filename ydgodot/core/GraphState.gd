@@ -270,10 +270,14 @@ func reveal_scene(sid: String) -> Array:
 	if s == null:
 		return []
 	var fresh: Array = []
+	## 「新」角标只给首次出现的节点：宿主卡若已在画布上（双击展开的场景），
+	## 玩家按下时清过的角标不能被这里重新点亮 —— Web ensureNode 对已存在节点原样返回。
+	var host_existed := has("loc", sid)
 	var sn := add_node("loc", sid)
 	if not explored.has(sid):
 		fresh.append(sn.key)
-		mark_fresh(sn.key)
+		if not host_existed:
+			mark_fresh(sn.key)
 	explored[sid] = true
 	last_scene = sid
 
@@ -332,10 +336,13 @@ func reveal_container(kind: String, id: String) -> Array:
 		return []
 	var fresh: Array = []
 	var host_key := key_of(kind, id)
+	## 同 reveal_scene：宿主卡已存在时（双击展开容器）不重新点亮玩家清过的角标。
+	var host_existed := nodes.has(host_key)
 	var host := add_node(kind, id)
 	if not explored.has(id):
 		fresh.append(host.key)
-		mark_fresh(host.key)
+		if not host_existed:
+			mark_fresh(host.key)
 	explored[id] = true
 	collapsed.erase(id)
 

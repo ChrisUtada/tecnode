@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="SceneDef" format=3]
+[gd_resource type="Resource" script_class="ItemDef" format=3]
 
-[ext_resource type="Script" path="res://core/defs/commands/CommandDef.gd" id="1_lojnf"]
-[ext_resource type="Script" path="res://core/defs/SceneDef.gd" id="1_oxlfo"]
+[ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="1_itemdef"]
 
 [resource]
-script = ExtResource("1_oxlfo")
-id = "SCENES_fkjl"
-title = "访客记录"
+script = ExtResource("1_itemdef")
+id = "ITEMS_fkjl"
+label = "访客记录"
+desc = "记录了每日到访花园的客人。"
 content = "6月2日 9：00 - 10：30 朱穗的清洁时间
 6月2日 15：07 - 18：13 傅柏老师来访
 ………………
@@ -17,7 +17,8 @@ content = "6月2日 9：00 - 10：30 朱穗的清洁时间
 ………………
 ………………
 7月4日"
-desc = "记录了每日到访花园的客人。"
+can_be_picked = true
+baggable = true
 node_items = PackedStringArray()
 node_chars = PackedStringArray("CHARS_zs", "NPC_FB")
 node_locs = PackedStringArray("SCENES_0602", "SCENES_0704")

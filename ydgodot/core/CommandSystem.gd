@@ -148,12 +148,14 @@ func _run_use_item(node_key: String, n: NodeState, cmd: UseItemCommandDef) -> Di
 
 	var out := _ok(cmd.success_message)
 	out["installed"] = cmd.installs
-	var r := _apply_payload(cmd.on_success, node_key)
+	## useItem = 把工具用在目标上（组合），掉落的证 origin 记 synth，
+	## 让详情窗能把「组合所得」和 TEC「分析所得」明确区分开。
+	var r := _apply_payload(cmd.on_success, node_key, "synth")
 	out["spawn"] = r.get("spawn", [])
 	out["reveal"] = r.get("reveal", [])
 	out["next_scene"] = r.get("next_scene", "")
 	out["first_scene"] = r.get("first_scene", "")
-	out["captured"] = _merge_captured(cmd.clues, r, node_key)
+	out["captured"] = _merge_captured(cmd.clues, r, node_key, "synth")
 
 	# 消耗：非可复用工具用完就没了（Web 版 tg-consume 开关，默认开）
 	if consume_tools and not graph.is_reusable_tool(need.id) and have_key != node_key:
@@ -213,12 +215,12 @@ func _light_on(lamps: Array[ItemDef]) -> bool:
 	return false
 
 
-func _apply_payload(payload: PayloadDef, node_key: String) -> Dictionary:
+func _apply_payload(payload: PayloadDef, node_key: String, origin := "tec") -> Dictionary:
 	var out := {"message": "", "spawn": [], "reveal": [], "next_scene": "", "first_scene": ""}
 	if payload == null:
 		return out
 	out["message"] = payload.message
-	out["captured"] = graph.capture_clue_refs(payload.clues, node_key)
+	out["captured"] = graph.capture_evidence_refs(payload.clues, node_key, origin)
 	for it in payload.items:
 		if it == null:
 			continue
@@ -235,8 +237,8 @@ func _apply_payload(payload: PayloadDef, node_key: String) -> Dictionary:
 	return out
 
 
-func _merge_captured(cmd_clues: Array, payload_result: Dictionary, node_key: String) -> Array:
-	var got := graph.capture_clue_refs(cmd_clues, node_key)
+func _merge_captured(cmd_clues: Array, payload_result: Dictionary, node_key: String, origin := "tec") -> Array:
+	var got := graph.capture_evidence_refs(cmd_clues, node_key, origin)
 	got.append_array(payload_result.get("captured", []))
 	return got
 

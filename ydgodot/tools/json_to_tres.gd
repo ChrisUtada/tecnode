@@ -282,6 +282,12 @@ func _fill_char(r: Resource, d: Dictionary) -> void:
 	if d.get("debut", null) != null:
 		r.set("debut", _ref(String(d["debut"]), "SceneDef") as SceneDef)
 	r.set("talk_queue", _str_list(d.get("talkQueue", [])))
+	var char_cmds: Array[CommandDef] = []
+	for c in d.get("commands", []):
+		var ch_cmd := _command(c)
+		if ch_cmd != null:
+			char_cmds.append(ch_cmd)
+	r.set("commands", char_cmds)
 
 	var talks: Array[SceneTalkDef] = []
 	var raw_talks: Dictionary = _dict(d.get("sceneTalks"))

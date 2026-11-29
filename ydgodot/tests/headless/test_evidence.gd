@@ -320,6 +320,10 @@ func _test_glyph() -> void:
 		scene.graph.node(item), "item").is_empty()
 			and detail._status_text(scene.graph.node(item), "item").contains("可用作证据原料"),
 		"" if detail == null else detail._status_text(scene.graph.node(item), "item"))
+	## 容器物品从「场景」改成「物」后不再有「已探索 / 未探索」状态（那是走过的地点才有）。
+	var item_state: String = "" if detail == null else detail._status_text(scene.graph.node(item), "item")
+	check("物品容器详情不显示已探索/未探索",
+		not item_state.contains("已探索") and not item_state.contains("未探索"), item_state)
 
 	# 画布合成：Desktop 入口也要把产物上画布、记案卷、弹 toast。
 	scene.debug.dbg_ensure("item", "ITEM_taideng")
@@ -336,6 +340,39 @@ func _test_glyph() -> void:
 		scene.debug.dbg_toast_text())
 	check("画布合成产物 origin=synth",
 		String(scene.graph.node(made).origin) == "synth", str(scene.graph.node(made)))
+	## 详情窗状态行只标感官类别（听觉证据 / 视觉证据 …），不标来源、不写「证 · 听觉」。
+	check("详情窗证只显示感官类别", detail != null
+		and detail._status_text(scene.graph.node(made), "evidence")
+			== String(MatrixState.SENSE_NAMES.get(scene.case_def.evidence_of("EVID_Z_lamp_notes").sense, "")) + "证据",
+		"" if detail == null else detail._status_text(scene.graph.node(made), "evidence"))
+	## 走真实唱机组合链：装唱针 → 放黑胶，掉落的录音证数据预设是 tec，
+	## 但运行时必须记 synth，详情窗据此显示「组合所得」而不是「分析所得」。
+	scene.debug.dbg_ensure("item", "ITEMS_changji")
+	scene.debug.dbg_ensure("item", "ITEMS_cz")
+	scene.debug.dbg_ensure("item", "ITEMS_wmhj")
+	await process_frame
+	scene.debug.dbg_combo_ui("ITEMS_cz", "ITEMS_changji")
+	scene.debug.dbg_combo_ui("ITEMS_wmhj", "ITEMS_changji")
+	await process_frame
+	var wm: String = scene.graph.key_of("evidence", "CLUES_wmhj")
+	check("唱机组合的录音运行时 origin=synth",
+		String(scene.graph.node(wm).origin) == "synth", str(scene.graph.node(wm).origin))
+	check("详情窗证状态不显示来源", detail != null
+		and not detail._status_text(scene.graph.node(wm), "evidence").contains("所得")
+		and not detail._status_text(scene.graph.node(wm), "evidence").contains("证 · "),
+		"" if detail == null else detail._status_text(scene.graph.node(wm), "evidence"))
+	## 鸟鸣 / 录音 / 装针音乐只由唱机组合产出，数据预设 origin 也必须是 synth：
+	## 从收纳窗取回或旧档恢复走 add_node，节点 origin 直接取数据预设，仍是 tec 就会显示「分析所得」。
+	for eid in ["CLUES_nm", "CLUES_wmhj", "DATA_H_music"]:
+		var ev_def = c.evidence_of(eid)
+		check("%s 数据预设 origin=synth" % eid,
+			ev_def != null and String(ev_def.origin) == "synth",
+			"" if ev_def == null else String(ev_def.origin))
+	var fresh_graph: GraphState = GraphState.new(c)
+	var nm_state: NodeState = fresh_graph.add_node("evidence", "CLUES_nm")
+	check("鸟鸣走 add_node 落地只显示感官类别", detail != null
+		and detail._status_text(nm_state, "evidence") == "听觉证据",
+		"" if detail == null else detail._status_text(nm_state, "evidence"))
 	check("画布合成原料还在",
 		scene.graph.has("item", "ITEM_sxbj") and scene.graph.has("item", "ITEM_taideng"))
 	if made_card != null:

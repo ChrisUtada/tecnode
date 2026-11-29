@@ -2,9 +2,14 @@ class_name DetailWin
 extends SysWindow
 ## 节点详情窗（Web `#detail-win` 的 Godot 版）。
 ##
-## **只有三种内容：简介 / 状态 / 来源。** 刻意不列「容器里装着什么」「谁指向它」「它跟谁有反应」
+## **只有简介 / 状态两种内容。** 刻意不列「容器里装着什么」「谁指向它」「它跟谁有反应」
 ## —— 那些正是玩家该自己动手（展开 / 组合 / 拖给 TEC）试出来的东西，写在这里等于直接递答案。
 ## 唯一例外是「状态」里的**使用条件**（要光 / 要零件 / 开关与否）：那是防瞎试的前馈。
+##
+## 原先的「来源：容器名」（`home_scene`）已删：那条信息画布连线已经表达。
+## 状态行只承载**必要前馈**：容器的折叠 / 探索态、物品的使用条件、证的感官类别
+## （听觉证据 / 视觉证据 …）；人物与旧 clue 不列状态（进度 / 恒真，名册另有）。
+## 证据怎么拿到由 `source_text` 说明（前缀「获得方式：」），状态行不再写 origin。
 ##
 ## 位置与 Web 一致：右上角（right 14 / top 60），宽 300，正文 13px / 行高 1.7。
 
@@ -111,9 +116,7 @@ func _compose(n: NodeState) -> String:
 	var st := _status_text(n, kind)
 	if st != "":
 		out.append("S:" + st)
-	# 来源（场景不给：场景之间是叙事链接，不是「谁装下了谁」）
-	if kind != "loc" and n.home_scene != "":
-		out.append("F:" + _container_title(n.home_scene))
+	# 来源行已删（连线已表达 home_scene，避免和证据的「获得方式」撞名）
 	# 动作按钮
 	if _graph.is_container_node(_key) and _graph.explored.has(n.id):
 		out.append("B:renarr")
@@ -145,8 +148,6 @@ func _rebuild(n: NodeState) -> void:
 	var st := _status_text(n, kind)
 	if st != "":
 		_rows.add_child(_line("状态：" + st, TecTheme.FS_BODY, TecTheme.MUTED))
-	if kind != "loc" and n.home_scene != "":
-		_rows.add_child(_line("来源：" + _container_title(n.home_scene), TecTheme.FS_BODY, TecTheme.MUTED))
 	if _graph.is_container_node(_key) and _graph.explored.has(n.id):
 		var b := _button("重看场景叙事" if GraphState.is_scene_kind(kind) else "重看叙事")
 		b.pressed.connect(func(): renarr_scene.emit(n.id))
@@ -208,7 +209,7 @@ func _intro_text(n: NodeState, kind: String) -> String:
 			return "（无描述）"
 		var body := _non_empty(ev.desc, "（无描述）")
 		if ev.source_text.strip_edges() != "":
-			body += "\n来源：" + ev.source_text
+			body += "\n获得方式：" + ev.source_text
 		return body
 	if kind == "char":
 		var mem := _mem_narr(n.id, kind)
@@ -230,28 +231,30 @@ func _status_text(n: NodeState, kind: String) -> String:
 	if _graph.is_container_node(_key):
 		## 折叠要单独报：卡面副标删掉之后，「收起来了」只剩画布上「白纸 + 虚线框」
 		## 这一个很轻的形态线索（未探索是「纸色 + 虚线」），详情窗得把话说清楚。
+		## 容器物品（书桌 / 垃圾桶 / 访客记录）从「场景」改成「物」后不再用「已探索」口径：
+		## 它只是可打开的东西，不是走过的地点；只在折叠时报「已折叠」。
+		if kind == "item":
+			var base := "已折叠 · 双击可展开" if _graph.is_collapsed(n.id) else ""
+			if _case.item_used_in_recipe(n.id):
+				base += " · 可用作证据原料" if base != "" else "可用作证据原料"
+			return base
 		var base := "已折叠 · 双击可展开" if _graph.is_collapsed(n.id) \
 			else ("已探索" if _graph.explored.has(n.id) else "未探索")
-		if kind == "item" and _case.item_used_in_recipe(n.id):
-			base += " · 可用作证据原料"
 		return base
-	if kind == "clue":
-		var c := _case.clue_of(n.id)
-		var sense := String(c.sense) if c != null else ""
-		var cap := "已捕获" if n.captured else "未捕获"
-		return cap + " · " + String(MatrixState.SENSE_NAMES.get(sense, sense))
-	if kind == "char":
-		var ch := _case.char_of(n.id)
-		var total := ch.talk_queue.size() if ch != null else 0
-		return "已聊完" if int(_graph.talk_prog.get(_key, 0)) >= total else "可对话"
+	## 人物 / 旧 clue 分支不列状态：
+	## 「可对话 / 已聊完」是进度提示不是状态，而且双击词卡人物已改为命令产出、不再说话；
+	## 名册另有进度，详情窗重复。证落地即捕获，「已捕获 / 未捕获」恒为真，也是废话。
+	if kind == "clue" or kind == "char":
+		return ""
 	if kind == "evidence":
 		var ev := _case.evidence_of(n.id)
 		if ev == null:
 			return ""
 		if String(ev.tier) == "ci":
 			return "词 · 证言（与物合成证）"
-		var origin: String = String({"tec": "TEC 分析", "synth": "物 × 词合成", "deduce": "档案演绎"}.get(String(ev.origin), String(ev.origin)))
-		return "证 · %s · %s" % [String(MatrixState.SENSE_NAMES.get(ev.sense, ev.sense)), origin]
+		## 只标感官类别（听觉证据 / 视觉证据 …）。怎么拿到的是 `source_text` 的事，
+		## 这里不再显示 origin —— 「证 · 听觉 · 组合所得」难读，且来源说明已有专门位置。
+		return String(MatrixState.SENSE_NAMES.get(ev.sense, ev.sense)) + "证据"
 	if kind != "item":
 		return ""
 	var it := _case.item_of(n.id)
@@ -309,14 +312,6 @@ func _mem_narr(id: String, kind: String) -> String:
 
 func _installed(n: NodeState) -> Dictionary:
 	return n.installed
-
-
-func _container_title(scene_id: String) -> String:
-	if _case.scene_of(scene_id) != null:
-		return _case.scene_title(scene_id)
-	if _case.item_of(scene_id) != null:
-		return _case.label_of("item", scene_id)
-	return scene_id
 
 
 func _kind_name(kind: String) -> String:

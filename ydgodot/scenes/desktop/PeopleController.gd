@@ -196,8 +196,12 @@ func _person_payload(id: String) -> Dictionary:
 		first = "T.E.C-OS"
 	elif id == "CHARS_EXEC":
 		first = "推演桌布"
-	if first_scene != "" and desk.case_def.scene_of(first_scene) != null:
-		first = desk.case_def.scene_title(first_scene)
+	## 首次记录可能是场景（debut）或物品（纸面提及，如「访客记录」已改成容器物品）。
+	if first_scene != "":
+		if desk.case_def.scene_of(first_scene) != null:
+			first = desk.case_def.scene_title(first_scene)
+		elif desk.case_def.item_of(first_scene) != null:
+			first = desk.case_def.label_of("item", first_scene)
 	var meta: Array = []
 	if first != "":
 		meta.append("首次记录 · " + first)

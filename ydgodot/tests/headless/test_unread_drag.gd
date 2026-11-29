@@ -62,4 +62,19 @@ func _initialize() -> void:
 	check("拖起：moved 已触发", card.is_dragging(), str(card.is_dragging()))
 	check("拖起：角标已清除", not scene.graph.has_unread(KEY), str(scene.graph.has_unread(KEY)))
 	check("拖起：卡片角标控件隐藏", not card._badge.visible, str(card._badge.visible))
+
+	# 双击展开容器：按下清掉的角标不能被 reveal_* 重新点亮（「消失了又回来」）。
+	var gkey: String = scene.graph.key_of("loc", "SCENES_garden")
+	var gcard: NodeCard = scene.debug.dbg_cards().get(gkey, null)
+	if gcard != null:
+		scene.graph.mark_fresh(gkey)
+		scene.canvas._sync_card_shell(gcard)
+		check("前提：花园角标亮起", scene.graph.has_unread(gkey))
+		scene.card_ui._on_card_pressed(gkey)
+		scene.card_ui._on_card_activated(gkey)
+		await process_frame
+		check("双击展开后角标不回来", not scene.graph.has_unread(gkey),
+			str(scene.graph.has_unread(gkey)))
+		scene.canvas._sync_card_shell(gcard)
+		check("双击展开后角标控件仍隐藏", not gcard._badge.visible, str(gcard._badge.visible))
 	_finish()

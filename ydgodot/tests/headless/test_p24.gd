@@ -154,7 +154,7 @@ func _test_desktop(c: CaseLoader) -> void:
 	check("初始无对话窗", scene.debug.dbg_chat() == null)
 
 	scene.debug.dbg_expand("SCENES_lhsdst")
-	scene.debug.dbg_expand("SCENES_fkjl")
+	scene.debug.dbg_expand_item("ITEMS_fkjl")
 	await process_frame
 	scene.debug.dbg_set_time("SCENES_0602")
 	await process_frame
@@ -176,7 +176,9 @@ func _test_desktop(c: CaseLoader) -> void:
 	check("对话窗标题带日期与两人", scene.debug.dbg_chat_title() == "对话 · 7月4日 · 朱穗 × 陆珩松",
 		scene.debug.dbg_chat_title())
 	check("初始两行参与者已加入", (state["joined"] as Array).size() == 2, str(state["joined"]))
-	check("对话窗贴右上", chat.position == Vector2(858, 58), str(chat.position))
+	check("多人对话固定右上", chat.position == Vector2(858, 58), str(chat.position))
+	check("多人对话不锚定人物", scene.narrative._chat_anchor_key == "",
+		scene.narrative._chat_anchor_key)
 	check("对话窗 390 宽", chat.size.x == 418.0, str(chat.size))
 	check("首行已贴出", int(state["lines"]) == 1 and chat.line_count() == 1, str(state["lines"]))
 	check("打字未完成", chat.is_typing())
@@ -237,7 +239,7 @@ func _test_desktop(c: CaseLoader) -> void:
 	scene.debug.dbg_set_time("SCENES_0704")
 	await process_frame
 	scene.debug.dbg_close_mem()
-	# 话语改词卡承载：详情窗不再有播放入口，双击挂载词卡的人物 = 产出词卡并选中。
+	# 双击人物 = 地点式命令产出（commands[0] 产词卡），不跳到词卡、不弹话语窗。
 	if scene.debug.dbg_chat() != null:
 		scene.debug.dbg_chat_close()
 	# 前段多人对话可能已掉落词卡；先清掉，专测双击入口。
@@ -248,22 +250,9 @@ func _test_desktop(c: CaseLoader) -> void:
 	scene.debug.dbg_ensure("char", "CHARS_luhengs")
 	scene.debug.dbg_activate("char:CHARS_luhengs")
 	await process_frame
-	check("双击挂载词卡的人物产出词卡", scene.graph.has("evidence", "EVID_CI_lhs_word"))
-	var first_chat: ChatWindow = scene.debug.dbg_chat()
-	check("词卡首现当场播话语", first_chat != null
-		and scene.debug.dbg_chat_title().begins_with("话语 · ")
-		and scene.debug.dbg_chat_title().contains("陆珩松"), scene.debug.dbg_chat_title())
-	check("话语首行逐字打出", first_chat != null
-		and first_chat.line_count() == 1 and first_chat.is_typing(),
-		"%d / %s" % [first_chat.line_count(), str(first_chat.is_typing())] if first_chat != null else "null")
-	if first_chat != null:
-		for i in 3:
-			scene.debug.dbg_chat_finish()
-			scene.debug.dbg_chat_advance()
-			await process_frame
-		check("点击推进到末行", first_chat.line_count() == 4,
-			str(first_chat.line_count()))
-	check("词卡已选中", String(scene.debug.dbg_state()["selected"]) == "evidence:EVID_CI_lhs_word",
+	check("双击人物走命令产出词卡", scene.graph.has("evidence", "EVID_CI_lhs_word"))
+	check("双击人物不弹话语窗", scene.debug.dbg_chat() == null)
+	check("双击人物不跳到词卡", String(scene.debug.dbg_state()["selected"]) != "evidence:EVID_CI_lhs_word",
 		String(scene.debug.dbg_state()["selected"]))
 	var solo_ev: EvidenceDef = scene.case_def.evidence_of("EVID_CI_lhs_word")
 	check("词卡是「词」级", solo_ev != null and String(solo_ev.tier) == "ci")
@@ -271,8 +260,10 @@ func _test_desktop(c: CaseLoader) -> void:
 		and String(solo_ev.desc).contains("我没有把失败算在槿杉头上")
 		and String(solo_ev.desc).contains("花魄若能留下一线生机"),
 		String(solo_ev.desc) if solo_ev != null else "null")
+	scene.debug.dbg_card_selected("evidence:EVID_CI_lhs_word")
+	await process_frame
 	var solo_desc: DetailWin = scene.debug.dbg_detail_win()
-	check("详情窗显示话语全文", solo_desc != null
+	check("选中词卡后详情窗显示话语全文", solo_desc != null
 		and solo_desc.current_key() == "evidence:EVID_CI_lhs_word")
 	# 详情窗不再有「重看对话」「播放话语」两个按钮。
 	scene.debug.dbg_card_selected("char:CHARS_luhengs")
@@ -328,6 +319,30 @@ func _test_desktop(c: CaseLoader) -> void:
 			str(replay_chat.line_count()))
 	check("重播不重复掉落", scene.graph.logs.size() == logs_before_replay,
 		"%d -> %d" % [logs_before_replay, scene.graph.logs.size()])
+	## 单人话语窗跟随说话人卡：锚点 = 陆珩松，位置贴着它，不固定右上。
+	check("单人话语窗锚点 = 说话人", scene.narrative._chat_anchor_key == "char:CHARS_luhengs",
+		scene.narrative._chat_anchor_key)
+	var lhs_rect: Rect2 = scene.debug.dbg_card_global("char:CHARS_luhengs")
+	var chat_rect: Rect2 = scene.debug.dbg_chat_rect()
+	var lhs_center: Vector2 = lhs_rect.get_center()
+	check("话语窗贴着人物卡", not chat_rect.has_point(lhs_center)
+		and chat_rect.grow(360.0).has_point(lhs_center),
+		"chat=%s card=%s" % [str(chat_rect), str(lhs_center)])
+	check("单人话语窗不固定右上", replay_chat != null
+		and replay_chat.position != Vector2(858, 58),
+		"" if replay_chat == null else str(replay_chat.position))
+	## 缩放 / 平移后话语窗重锚，不压回原位。
+	var pre_pan: Vector2 = replay_chat.position if replay_chat != null else Vector2.ZERO
+	scene.debug.dbg_set_view_pos(scene.debug.dbg_view_pos() + Vector2(140, 70))
+	scene.debug.dbg_apply_view()
+	await process_frame
+	check("视图变化后话语窗重锚", replay_chat != null
+		and replay_chat.position != pre_pan,
+		"%s -> %s" % [str(pre_pan),
+			"" if replay_chat == null else str(replay_chat.position)])
+	scene.debug.dbg_set_view_pos(scene.debug.dbg_view_pos() - Vector2(140, 70))
+	scene.debug.dbg_apply_view()
+	await process_frame
 	scene.debug.dbg_chat_close()
 
 	# 人物对物品的反应：同一话语窗，标题带对象，逐字打出后可点击补全。

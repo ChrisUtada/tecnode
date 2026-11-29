@@ -42,8 +42,20 @@ func _lit_map() -> Dictionary:
 	return out
 
 
+func dbg_unexplore(sid: String) -> void:
+	desk.graph.explored.erase(sid)
+
+
 func dbg_expand(sid: String) -> void:
 	desk.card_ui._expand_scene(sid, false)
+
+
+## 展开容器物品（如访客记录）：无需卡已在画布上，直接 reveal + 摆卡。
+func dbg_expand_item(iid: String) -> void:
+	var key: String = desk.graph.key_of("item", iid)
+	if not desk.graph.nodes.has(key):
+		desk.graph.add_node("item", iid)
+	desk.card_ui._toggle_container("item", iid)
 
 
 func dbg_combo(tool_id: String, target_id: String) -> Dictionary:

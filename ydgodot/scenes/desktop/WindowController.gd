@@ -301,9 +301,12 @@ func _place_floating_windows() -> void:
 		desk._archive_win.position = Vector2(minf(458.0, vw - 14.0 - desk._archive_win.size.x),
 			minf(84.0, desk_h - 14.0 - desk._archive_win.size.y))
 	if desk._chat_win != null and is_instance_valid(desk._chat_win):
-		## 对话窗在 1280 本来就是贴右 4px 的 858，别拿 14px 去夹它。
-		desk._chat_win.position = Vector2(minf(858.0, vw - 4.0 - desk._chat_win.size.x),
-			minf(58.0, desk_h - 14.0 - desk._chat_win.size.y))
+		## 单人话语窗已锚到说话人卡，位置由 _anchor_chat_to 管，别再抢回右上角。
+		## 多人对话 / 无人物卡可锚时才走右上固定位。
+		if desk.narrative._chat_anchor_key == "":
+			## 对话窗在 1280 本来就是贴右 4px 的 858，别拿 14px 去夹它。
+			desk._chat_win.position = Vector2(minf(858.0, vw - 4.0 - desk._chat_win.size.x),
+				minf(58.0, desk_h - 14.0 - desk._chat_win.size.y))
 	## G3：结局种子在桌布上。桌布与花园同时开时，能并排就并排（1280 及以上），
 	## 让种子与花圃同屏；小窗口仍按原位置，玩家按 toast 指引把种子拖到花园图标。
 	var matrix_ok := desk._matrix_win != null and is_instance_valid(desk._matrix_win) and desk._matrix_win.visible

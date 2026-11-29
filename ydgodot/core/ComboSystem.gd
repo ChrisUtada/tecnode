@@ -289,6 +289,12 @@ func activate(node_key: String) -> Dictionary:
 			var sc := case_def.scene_of(n.id)
 			if sc != null:
 				cmds = sc.commands
+		"char":
+			## 双击人物与地点同构：跑 commands[0] 产出词卡 / 物品 / 场景。
+			## 没有命令的人物仍由 UI 层回退到 talkQueue 说话。
+			var ch := case_def.char_of(n.id)
+			if ch != null:
+				cmds = ch.commands
 	## useItem 命令必须由玩家把工具**拖到目标上**触发。旧版双击取 commands[0]
 	## 并从画布全局找工具：唱针已装 + 黑胶在场时，双击唱机就直接产出
 	## 「陆珩松的录音」「鸟鸣」，等于跳过拖放。双击不替代拖放，这类命令一律跳过；

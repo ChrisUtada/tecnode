@@ -8,6 +8,10 @@ var desk: Desktop
 ## 放映卡当前锚定的节点 key（重排/补间期间跟随）。
 var _mem_anchor_key := ""
 
+## 单人话语窗（词卡话语 / 反应话语 / 单人说话）当前锚定的人物节点 key。
+## 多人对话有两个参与者、跟谁都不明确，留空 = 仍固定右上角。
+var _chat_anchor_key := ""
+
 
 func _toggle_archive() -> void:
 	if not desk.session._require_case():
@@ -364,13 +368,16 @@ func _close_chat() -> void:
 	if desk._chat_win != null and is_instance_valid(desk._chat_win):
 		desk._chat_win.queue_free()
 	desk._chat_win = null
+	_chat_anchor_key = ""
 
 
 func _on_chat_closed() -> void:
 	desk._chat_win = null
+	_chat_anchor_key = ""
 
 
-## 对话窗固定贴右上（Web `.chat-win`：right 18 / top 72；desk 已让出 header，再减 PAD 14）。
+## 多人对话固定贴右上（Web `.chat-win`：right 18 / top 72；desk 已让出 header，再减 PAD 14）。
+## 单人话语窗（ids 只有一人）改为锚定说话人卡，跟随人物节点。
 func _open_chat(entry: DialogueDef, ids: Array, reveal_all := false,
 		title_override := "") -> bool:
 	if entry == null or desk.case_def == null:
@@ -384,8 +391,57 @@ func _open_chat(entry: DialogueDef, ids: Array, reveal_all := false,
 	desk._chat_win.setup_chat(entry, ids, desk.case_def, reveal_all, title_override)
 	desk._desk.add_child(desk._chat_win)
 	desk.windows._place_z(desk._chat_win, Desktop.ZR_CHAT)
+	## 单人 = 话语窗：锚到说话人卡。人物卡不在画布上（如数据层钩子没铺场）就留空 = 右上。
+	if ids.size() == 1 and desk.graph != null:
+		var candidate := desk.graph.key_of("char", String(ids[0]))
+		if candidate != "" and desk._cards.has(candidate):
+			_chat_anchor_key = candidate
 	desk.windows._place_floating_windows()
+	if _chat_anchor_key != "":
+		_anchor_chat_to(_chat_anchor_key)
 	return true
+
+
+## 单人话语窗锚定到说话人卡：按卡的屏幕矩形四方位选一个不越界、不压住别的卡的位置。
+## 与回忆放映卡同一套坐标口径 —— 世界层卡片坐标 ≠ 屏幕坐标，一律走 get_global_rect。
+func _anchor_chat_to(char_key: String) -> void:
+	var chat := desk._chat_win
+	if chat == null or not is_instance_valid(chat):
+		return
+	_chat_anchor_key = char_key
+	## 玩家手动拖过这扇窗就别再抢位置；缩放/平移后由 clamp_into_parent 兜越界。
+	if chat.user_placed():
+		return
+	desk._wake_process()
+	var area := Vector2(desk._vw(), desk._vh() - Desktop.HEADER_H)
+	var nc := desk._cards.get(char_key) as NodeCard
+	if nc == null or not is_instance_valid(nc) or not nc.visible:
+		return
+	var origin := desk._desk.get_global_rect().position
+	var g := nc.get_global_rect()
+	var t := Rect2(g.position - origin, g.size)
+	var cs := chat.size
+	var cx := t.position.x + (t.size.x - cs.x) * 0.5
+	var cy := t.position.y + (t.size.y - cs.y) * 0.5
+	## 四方位：上 → 下 → 右 → 左，取第一个既不越界也不压住别的可见卡的位置。
+	var cands: Array = [
+		Vector2(cx, t.position.y - cs.y - 12.0),
+		Vector2(cx, t.position.y + t.size.y + 12.0),
+		Vector2(t.position.x + t.size.x + 12.0, cy),
+		Vector2(t.position.x - cs.x - 12.0, cy),
+	]
+	var board := Rect2(Vector2(8, 8), area - Vector2(16, 16))
+	var picked := Vector2.INF
+	for c in cands:
+		var r := Rect2(c, cs)
+		if board.encloses(r) and not _mem_blocked(r, char_key):
+			picked = c
+			break
+	if not picked.is_finite():
+		## 四方位都塞不下（人物靠边 / 桌面太小）：退回右上角，别把窗丢出屏幕。
+		picked = Vector2(minf(858.0, area.x - 4.0 - cs.x),
+			minf(58.0, area.y - 14.0 - cs.y))
+	chat.position = picked
 
 
 ## 话语（数据层 / 测试钩子专用）：整段一次贴出，便于验证 dropsEvidence。

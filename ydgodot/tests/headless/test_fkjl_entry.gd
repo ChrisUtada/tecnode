@@ -22,21 +22,21 @@ func _test_data(c: CaseLoader) -> void:
 	check("左侧抽屉定义存在", left != null)
 	if left == null:
 		return
-	check("左侧抽屉 node_locs 指向访客记录", left.node_locs.has("SCENES_fkjl"),
-		str(left.node_locs))
+	check("左侧抽屉 nodeItems 指向访客记录（物）", left.node_items.has("ITEMS_fkjl"),
+		str(left.node_items))
 	check("左侧抽屉仍留手电筒", left.node_items.has("ITEM_shoudiantong"),
 		str(left.node_items))
 
 	# 展开左抽屉：应同时长出访客记录节点，但不直接长出时间节点
 	g.reveal_scene("SCENES_choutiyi")
-	check("展开左侧抽屉长出访客记录节点", g.has("loc", "SCENES_fkjl"), str(g.nodes.keys()))
+	check("展开左侧抽屉长出访客记录物品", g.has("item", "ITEMS_fkjl"), str(g.nodes.keys()))
 	check("展开左侧抽屉长出手电筒", g.has("item", "ITEM_shoudiantong"))
 	check("展开左侧抽屉不直接产出时间节点",
 		not g.nodes.has("time:SCENES_0704") and not g.nodes.has("time:SCENES_0602"),
 		str(g.nodes.keys()))
 
-	# 展开访客记录：长出两档时间节点，档案窗才有行
-	g.reveal_scene("SCENES_fkjl")
+	# 展开访客记录（容器物品）：长出两档时间节点，档案窗才有行
+	g.reveal_container("item", "ITEMS_fkjl")
 	check("展开访客记录长出 7/4 时间节点", g.nodes.has("time:SCENES_0704"), str(g.nodes.keys()))
 	check("展开访客记录长出 6/2 时间节点", g.nodes.has("time:SCENES_0602"), str(g.nodes.keys()))
 	check("时间档已知包含 7/4 与 6/2",
@@ -72,17 +72,23 @@ func _test_desktop() -> void:
 
 	scene.debug.dbg_activate("loc:SCENES_choutiyi")
 	await process_frame
-	check("双击左抽屉：访客记录卡出现", scene.debug.dbg_cards().has("loc:SCENES_fkjl"),
+	check("双击左抽屉：访客记录物品卡出现", scene.debug.dbg_cards().has("item:ITEMS_fkjl"),
 		str(scene.debug.dbg_cards().keys()))
 
-	## 访客记录走的是通用 loc 卡口径（双击 = 展开容器），没有专属操作分支。
-	## 它在抽屉展开时已被标记 explored，所以这里不会再弹一次叙事卡，
-	## 与其它场景卡「首次展开才弹叙事」的规则一致。
-	scene.debug.dbg_activate("loc:SCENES_fkjl")
+	## 访客记录现在是容器物品（双击 = 展开容器），类型显示「物品」而非「场景」。
+	## 它在抽屉展开时已被标记 explored，所以这里不会再弹一次叙事卡。
+	scene.debug.dbg_activate("item:ITEMS_fkjl")
 	await process_frame
 	check("双击访客记录：两档时刻已知",
 		scene.debug.dbg_time_known() == ["SCENES_0602", "SCENES_0704"],
 		str(scene.debug.dbg_time_known()))
+	## 类型 = 物品（不再是场景），且能收进「物品」窗 / 从清单取回。
+	check("访客记录是物品类型", scene.graph.node("item:ITEMS_fkjl").kind == "item",
+		scene.graph.node("item:ITEMS_fkjl").kind)
+	check("访客记录可收进物品窗", scene.graph.can_bag("item:ITEMS_fkjl"))
+	check("访客记录能收回再取回", scene.graph.bag_store("item:ITEMS_fkjl")
+		and scene.graph.take_back("item:ITEMS_fkjl")
+		and not scene.graph.stored.has("item:ITEMS_fkjl"))
 	## 时刻的「新」标只在档案行内，打开档案窗不清。
 	check("新时刻带「新」标",
 		scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704")),
@@ -92,10 +98,10 @@ func _test_desktop() -> void:
 	## 7/5（现在档）的访客记录提到朱穗 / 傅柏，但两人 debut 分别是 7/4 / 6/2：
 	## 不建画布卡，只进「人物记录」（名册 + 档案卡）。
 	check("访客记录记下朱穗的纸面提及",
-		String(scene.graph.mention_source("CHARS_zs")) == "SCENES_fkjl",
+		String(scene.graph.mention_source("CHARS_zs")) == "ITEMS_fkjl",
 		scene.graph.mention_source("CHARS_zs"))
 	check("访客记录记下傅柏的纸面提及",
-		String(scene.graph.mention_source("NPC_FB")) == "SCENES_fkjl",
+		String(scene.graph.mention_source("NPC_FB")) == "ITEMS_fkjl",
 		scene.graph.mention_source("NPC_FB"))
 	check("两人仍属仅见于记录",
 		scene.graph.mentioned_only("CHARS_zs") and scene.graph.mentioned_only("NPC_FB"))

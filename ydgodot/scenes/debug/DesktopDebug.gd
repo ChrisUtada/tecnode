@@ -218,7 +218,7 @@ func _shot_p2_flow() -> void:
 	await _shot("res://docs/p2_9_tec_archive.png")
 
 	desk.tec._hide_tec()
-	desk.card_ui._expand_scene("SCENES_fkjl", false)
+	desk.debug.dbg_expand_item("ITEMS_fkjl")
 	await _wait(0.35)
 	desk.narrative._toggle_archive()
 	await _wait(0.35)

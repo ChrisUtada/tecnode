@@ -91,7 +91,7 @@ func _test_timeline(c: CaseLoader) -> void:
 
 func _test_time_nodes(c: CaseLoader) -> void:
 	var g := GraphState.new(c)
-	var fresh := g.reveal_scene("SCENES_fkjl")
+	var fresh := g.reveal_container("item", "ITEMS_fkjl")
 	check("展开访客记录长出节点", fresh.size() >= 3, str(fresh.size()))
 	check("6/2 画布键是 time:", g.nodes.has("time:SCENES_0602"), str(g.nodes.keys()))
 	check("7/4 画布键是 time:", g.nodes.has("time:SCENES_0704"))
@@ -100,7 +100,7 @@ func _test_time_nodes(c: CaseLoader) -> void:
 	check("时间节点有标题", String(g.node("time:SCENES_0602").label) == "6月2日")
 	check("时间节点带「新」角标", g.has_unread("time:SCENES_0602"))
 	check("已知时刻按配置顺序", g.timeline_known() == ["SCENES_0602", "SCENES_0704"], str(g.timeline_known()))
-	check("重复展开不重复建节点", g.reveal_scene("SCENES_fkjl").size() == 0)
+	check("重复展开不重复建节点", g.reveal_container("item", "ITEMS_fkjl").size() == 0)
 	check("展开 6/2 后标记已探索", g.reveal_scene("SCENES_0602").size() > 0 and g.explored.has("SCENES_0602"))
 	check("6/2 的 loc 引用仍指向 time: 节点", g.scene_key("SCENES_0602") == "time:SCENES_0602")
 
@@ -108,7 +108,7 @@ func _test_time_nodes(c: CaseLoader) -> void:
 func _test_visibility(c: CaseLoader) -> void:
 	var g := GraphState.new(c)
 	g.reveal_scene("SCENES_garden")
-	g.reveal_scene("SCENES_fkjl")
+	g.reveal_container("item", "ITEMS_fkjl")
 	var garden_key := g.scene_key("SCENES_garden")
 	var time_key := g.scene_key("SCENES_0602")
 	check("现在档：地点可见", g.visible_node(g.node(garden_key)))
@@ -181,7 +181,7 @@ func _test_spawn(c: CaseLoader) -> void:
 func _test_save(c: CaseLoader) -> void:
 	var g := GraphState.new(c)
 	g.reveal_scene("SCENES_garden")
-	g.reveal_scene("SCENES_fkjl")
+	g.reveal_container("item", "ITEMS_fkjl")
 	g.spawn_mem_cast("SCENES_0602")
 	g.time = "SCENES_0602"
 	g.card_seen["SCENES_0602"] = true
@@ -218,7 +218,7 @@ func _test_ui() -> void:
 	scene.debug.dbg_ensure("item", "ITEM_shoudiantong")
 	await process_frame
 
-	scene.debug.dbg_expand("SCENES_fkjl")
+	scene.debug.dbg_expand_item("ITEMS_fkjl")
 	await process_frame
 	check("访客记录带出两档已知时刻",
 		scene.debug.dbg_time_known() == ["SCENES_0602", "SCENES_0704"], str(scene.debug.dbg_time_known()))
@@ -440,8 +440,12 @@ func _test_ui() -> void:
 		play2.line_name_at(1) if play2 != null else "null")
 
 	# P2 Toast 排队：上一条「想起了一段回忆」还在屏上，先清掉再断言错误提示。
+	## 访客记录已改成容器物品，人物叠上去会走「展开容器」，不再作无回忆样本；
+	## 改用 NPC_FB ×「门的后面」（loc 场景，6/2 无 matching 回忆）。
+	scene.debug.dbg_ensure("loc", "SCENES_mdhm")
+	await process_frame
 	scene.debug.dbg_hide_toast()
-	scene.debug.dbg_combo_ui("NPC_FB", "SCENES_fkjl")
+	scene.debug.dbg_combo_ui("NPC_FB", "SCENES_mdhm")
 	await process_frame
 	check("时刻里没有这对组合时给提示", scene.debug.dbg_toast_text().contains("没有")
 		and scene.debug.dbg_toast_text().contains("回忆"), scene.debug.dbg_toast_text())

@@ -219,11 +219,13 @@ func _apply_lod() -> void:
 			c.set_lod(desk._view_k)
 
 
-## 缩放 / 平移 / 重排都会让锚点节点在屏幕上换位置，而放映卡是**屏幕坐标**摆的 ——
-## 不重锚它就会留在原地，看起来像压在节点上（实测 448×328 的卡盖住花园卡）。
+## 缩放 / 平移 / 重排都会让锚点节点在屏幕上换位置，而放映卡 / 话语窗是**屏幕坐标**摆的 ——
+## 不重锚它们就会留在原地，看起来像压在节点上（实测 448×328 的卡盖住花园卡）。
 func _reanchor_mem_card() -> void:
 	if desk._mem_card != null and is_instance_valid(desk._mem_card) and desk.narrative._mem_anchor_key != "":
 		desk.narrative._anchor_card_to(desk._mem_card, desk.narrative._mem_anchor_key)
+	if desk._chat_win != null and is_instance_valid(desk._chat_win) and desk.narrative._chat_anchor_key != "":
+		desk.narrative._anchor_chat_to(desk.narrative._chat_anchor_key)
 
 
 func _clear_selection() -> void:
@@ -767,9 +769,11 @@ func _start_move_tween(key: String, card: NodeCard, p: Vector2) -> void:
 	tw.finished.connect(func() -> void:
 		_move_twens.erase(key)
 		card.position = p
-		# 锚在它身上的浮层（回忆放映卡 / 叙事卡）跟着落地重锚，否则卡片停在节点半路的位置上
+		# 锚在它身上的浮层（回忆放映卡 / 单人话语窗）跟着落地重锚，否则卡片停在节点半路的位置上
 		if desk.narrative._mem_anchor_key == key and desk._mem_card != null and is_instance_valid(desk._mem_card):
 			desk.narrative._anchor_card_to(desk._mem_card, key)
+		if desk.narrative._chat_anchor_key == key and desk._chat_win != null and is_instance_valid(desk._chat_win):
+			desk.narrative._anchor_chat_to(key)
 		_repaint_edges(), CONNECT_ONE_SHOT)
 	_move_twens[key] = tw
 	_follow_frames = maxi(_follow_frames, 21)   # ≈420ms @ 60fps（Web paintEdgesFor(420)）

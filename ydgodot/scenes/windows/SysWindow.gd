@@ -47,6 +47,9 @@ var _rules: Array[Control] = []
 var _title_stripes: Control = null
 var _title_plate: ColorRect = null
 var _drag_enabled := true
+## 玩家是否手动拖过标题栏。锚定型浮窗（如单人话语窗）据此停止自动重锚，
+## 免得玩家摆好的位置被缩放 / 平移抢回去；不读它的普通窗口不受影响。
+var _user_placed := false
 
 
 func setup(p_title: String, w: float, h: float, radius: int = TecTheme.R_WIN) -> void:
@@ -503,6 +506,11 @@ func _on_bar_input(event: InputEvent) -> void:
 			_dragging = false
 	elif event is InputEventMouseMotion and _dragging:
 		position = _clamp_window_pos(_grab + (event.global_position - _press))
+		_user_placed = true
+
+
+func user_placed() -> bool:
+	return _user_placed
 
 
 ## 标题栏至少留 40px 在桌面内，避免窗口被拖到裁切区外永久拿不回。
