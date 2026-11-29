@@ -43,6 +43,18 @@ var debuted: Dictionary:
 		return timeline.debuted
 	set(value):
 		timeline.debuted = value
+## 名册行「新」角标：首次进列表置位，点开档案卡清除（随 timeline 存档）。
+var person_unread: Dictionary:
+	get:
+		return timeline.person_unread
+	set(value):
+		timeline.person_unread = value
+## 人物 app 图标「新」：有新人进列表亮，打开名册窗清（与行尾角标解耦）。
+var person_badge_new: bool:
+	get:
+		return timeline.person_badge_new
+	set(value):
+		timeline.person_badge_new = value
 var matrix: Dictionary:
 	get:
 		return matrix_state.slots
@@ -135,8 +147,13 @@ func normalize_kind(kind: String, id: String) -> String:
 		kind = "loc"
 	if kind == "clue" or kind == "data":
 		kind = "evidence"
-	if kind == "loc" and case_def != null and case_def.is_time_id(id):
-		return "time"
+	if kind == "loc" and case_def != null:
+		## 时间档优先（它的 id 也在 scenes 表）。其余若 id 实为容器物品（抽屉 / 暗格 /
+		## 尸体等由 loc 迁到 item），统一收敛到 item，让所有 scene_key / key_of("loc") 调用点自动适配。
+		if case_def.is_time_id(id):
+			return "time"
+		if case_def.item_of(id) != null and case_def.scene_of(id) == null:
+			return "item"
 	return kind
 
 
@@ -491,8 +508,8 @@ func time_stage_keys(t: String):
 		return null
 	var keys: Array = []
 	for m in case_def.memories_for(t):
-		if m.where != null and not keys.has(scene_key(m.where.id)):
-			keys.append(scene_key(m.where.id))
+		if m.where != null and not keys.has(scene_key(CaseLoader.ref_id(m.where))):
+			keys.append(scene_key(CaseLoader.ref_id(m.where)))
 		if m.who != null and not keys.has(key_of("char", m.who.id)):
 			keys.append(key_of("char", m.who.id))
 	return keys
@@ -549,7 +566,7 @@ func visible_now(n: NodeState) -> bool:
 
 func char_debut(id: String) -> String:
 	var c := case_def.char_of(id)
-	return c.debut.id if c != null and c.debut != null else ""
+	return CaseLoader.ref_id(c.debut) if c != null and c.debut != null else ""
 
 
 func char_debuted(id: String) -> bool:
@@ -565,6 +582,8 @@ func note_mention(id: String, sid: String) -> void:
 		return
 	if not mentioned.has(id):
 		mentioned[id] = sid
+	## 首次进名册（纸面提及）→ 行尾挂「新」。已看过的不复活。
+	timeline.mark_person_unread(id)
 
 
 ## 只在文本里见过、还没在 debut 处遇到（名册状态词 / 档案卡口径用）。
@@ -581,7 +600,25 @@ func mention_source(id: String) -> String:
 func meet_char_at(id: String, sid: String) -> void:
 	if char_debut(id) != sid:
 		return
+	var first_time := not timeline.has_debuted(id)
 	timeline.debut(id)
+	## 真正遇到 = 首次进名册，同样挂「新」（幂等：已看过的不复活）。
+	if first_time:
+		timeline.mark_person_unread(id)
+
+
+## 点开人物档案卡即视为查看过，清掉名册行的「新」。
+func mark_person_seen(id: String) -> void:
+	timeline.mark_person_seen(id)
+
+
+func person_is_unread(id: String) -> bool:
+	return timeline.person_is_unread(id)
+
+
+## 打开人物名册窗：图标「新」清除（行尾角标不动，各自点开档案卡才清）。
+func mark_people_badge_seen() -> void:
+	timeline.person_badge_new = false
 
 
 ## 人物对话队列（对齐 Web `charTalkQueue`）：基础 talkQueue + 他 **当前所在场景** 的 sceneTalks。
@@ -601,7 +638,7 @@ func char_talk_queue(id: String) -> Array:
 	if home == "":
 		return out
 	for st in c.scene_talks:
-		if st == null or st.scene == null or st.scene.id != home:
+		if st == null or st.scene == null or CaseLoader.ref_id(st.scene) != home:
 			continue
 		for line in st.lines:
 			if String(line) != "":
@@ -647,7 +684,7 @@ func met_char_ids() -> Array:
 		for st in c.scene_talks:
 			if st == null or st.scene == null:
 				continue
-			if reached.has(st.scene.id):
+			if reached.has(CaseLoader.ref_id(st.scene)):
 				met[String(cid)] = true
 				break
 	## 纸面提及也进名册；常驻成员已在 out 里，别重复。
@@ -670,8 +707,8 @@ func char_now_scene(id: String) -> String:
 	for st in c.scene_talks:
 		if st == null or st.scene == null:
 			continue
-		if not case_def.is_time_id(st.scene.id):
-			return st.scene.id
+		if not case_def.is_time_id(CaseLoader.ref_id(st.scene)):
+			return CaseLoader.ref_id(st.scene)
 	return ""
 
 
@@ -1210,13 +1247,13 @@ func _build_hub_degree() -> void:
 ## `scene`；这里的资源是强类型，枚举三处拥有的 PayloadDef 就是全集）
 func _collect_cmd_scenes(cmd: CommandDef) -> void:
 	var p := payload_of_command(cmd)
-	if p != null and p.scene != null and p.scene.id != "":
-		_route_scene[p.scene.id] = true
+	if p != null and p.scene != null and CaseLoader.ref_id(p.scene) != "":
+		_route_scene[CaseLoader.ref_id(p.scene)] = true
 	if cmd is ChoiceCommandDef:
 		for opt in (cmd as ChoiceCommandDef).options:
 			if opt != null and opt.payload != null and opt.payload.scene != null \
-					and opt.payload.scene.id != "":
-				_route_scene[opt.payload.scene.id] = true
+					and CaseLoader.ref_id(opt.payload.scene) != "":
+				_route_scene[CaseLoader.ref_id(opt.payload.scene)] = true
 
 
 func payload_of_command(cmd: CommandDef) -> PayloadDef:

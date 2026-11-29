@@ -306,7 +306,7 @@ func _test_desktop(c: CaseLoader) -> void:
 	# 5) 日志口径：只记结果，不记操作流水
 	# 展开一个「既不是时间锚点、TEC 也没有档案」的场景：一条都不该记
 	var n0: int = scene.graph.log_count()
-	scene.debug.dbg_expand("SCENES_choutiyi")
+	scene.debug.dbg_expand_item("ITEMS_choutiyi")
 	await process_frame
 	check("展开容器不记日志", scene.graph.log_count() == n0, str(scene.graph.log_count() - n0))
 

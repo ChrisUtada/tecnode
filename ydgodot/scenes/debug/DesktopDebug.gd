@@ -27,7 +27,7 @@ func _shot_flow() -> void:
 	await _wait(0.25)
 	desk.card_ui._on_card_activated("item:ITEM_chouti")
 	await _wait(0.25)
-	desk.card_ui._on_card_activated("loc:SCENES_choutiyi")
+	desk.card_ui._on_card_activated("item:ITEMS_choutiyi")
 	await _wait(0.25)
 
 	desk.combos.toggle_light("item:ITEM_shoudiantong")
@@ -39,7 +39,7 @@ func _shot_flow() -> void:
 	await _shot("res://docs/p0_3_body.png")
 
 	desk.tec._toggle_tec()
-	desk.tec._start_tec_analysis("loc:SCENES_body")
+	desk.tec._start_tec_analysis("item:ITEMS_body")
 	await _wait(1.1)                      # 分析进行中（真实 5–8 秒，这里取中段）
 	await _shot("res://docs/p0_4_tec.png")
 	desk._tec.finish_now()
@@ -190,7 +190,7 @@ func _shot_p2_flow() -> void:
 	desk.session._reopen_case()
 	desk.session._start_slice()
 	await _wait(0.3)
-	desk.card_ui._expand_scene("SCENES_body", false)
+	desk.card_ui._toggle_container("item", "ITEMS_body")
 	desk.tec._open_tec()
 	desk.tec._tec_talk()
 	desk.tec._tec_talk()
@@ -199,7 +199,7 @@ func _shot_p2_flow() -> void:
 	await _wait(0.35)
 	await _shot("res://docs/p2_5_tec_chat.png")
 
-	desk.tec._start_tec_analysis("loc:SCENES_body")
+	desk.tec._start_tec_analysis("item:ITEMS_body")
 	await _wait(2.5)
 	await _shot("res://docs/p2_6_tec_analysis.png")
 
@@ -226,7 +226,7 @@ func _shot_p2_flow() -> void:
 	desk.narrative._toggle_archive()
 	await _wait(0.15)
 
-	desk.card_ui._expand_scene("SCENES_lhsdst", false)
+	desk.card_ui._toggle_container("item", "ITEMS_lhsdst")
 	await _wait(0.2)
 	desk.narrative._select_time("SCENES_0602")
 	await _wait(0.5)

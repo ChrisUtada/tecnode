@@ -64,7 +64,9 @@ func refresh_people() -> void:
 		var met_tag := "K"
 		if graph != null and graph.mentioned_only(String(id)):
 			met_tag = "M"
-		sig += String(id) + String.chr(31) + met_tag + ":" \
+		## 名册行「新」角标的状态位：点开档案卡后要立刻重画把胶囊去掉。
+		var unread_tag := "U" if graph != null and graph.person_is_unread(String(id)) else "-"
+		sig += String(id) + String.chr(31) + met_tag + unread_tag + ":" \
 			+ str(int(pr.get("prog", 0))) + "/" + str(int(pr.get("total", 0))) + String.chr(30)
 	if sig == _list_sig:
 		return
@@ -161,12 +163,26 @@ func _make_row(id: String) -> Control:
 		box.add_child(ds)
 
 	var st := TecTheme.label(state, TecTheme.FS_BODY, TecTheme.TEXT if done else TecTheme.MUTED)
+	st.name = "state"
 	st.clip_text = true
 	st.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	st.tooltip_text = state
 	st.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_child(st)
+	## 首次进名册（纸面提及 / 真正遇到）挂「新」胶囊，与节点卡角标同款；
+	## 点开档案卡后 GraphState.person_unread 清除 → 签名变化 → 整表重画，胶囊消失。
+	if graph != null and graph.person_is_unread(id):
+		var badge := TecTheme.label("新", TecTheme.FS_BODY, TecTheme.TEXT)
+		badge.name = "unread"
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.custom_minimum_size = Vector2(20.0, 18.0)
+		badge.add_theme_stylebox_override("normal", TecTheme.flat(TecTheme.CARD, TecTheme.R_PILL,
+			TecTheme.EDGE, 1))
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.add_child(badge)
 	return row
 
 
@@ -195,6 +211,16 @@ func _on_row_input(ev: InputEvent, id: String) -> void:
 
 
 ## ── 测试钩子 ──────────────────────────────────────────────────────────
+## 名册行的「新」胶囊是否可见（首次进列表、尚未查看过档案卡）。
+func row_unread(id: String) -> bool:
+	if _list == null:
+		return false
+	for c in _list.get_children():
+		if String(c.name) == "row_" + id:
+			return c.find_child("unread", true, false) != null
+	return false
+
+
 func row_ids() -> Array:
 	var out: Array = []
 	if _list == null:
@@ -215,5 +241,6 @@ func row_state(id: String) -> String:
 	var hb := row.get_child(0) as Control
 	if hb == null:
 		return ""
-	var st := hb.get_child(hb.get_child_count() - 1) as Label
+	## 按名字取状态标签：行尾可能挂着「新」胶囊（person_unread），不能再按最后一位猜。
+	var st := hb.get_node_or_null("state") as Label
 	return st.text if st != null else ""

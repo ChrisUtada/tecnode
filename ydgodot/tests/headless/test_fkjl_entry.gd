@@ -18,7 +18,7 @@ func _test_data(c: CaseLoader) -> void:
 	var g := GraphState.new(c)
 	check("开局画布为空（只有调试/起始卡另建）", g.nodes.is_empty(), str(g.nodes.keys()))
 
-	var left := c.scene_of("SCENES_choutiyi")
+	var left := c.item_of("ITEMS_choutiyi")
 	check("左侧抽屉定义存在", left != null)
 	if left == null:
 		return
@@ -28,7 +28,7 @@ func _test_data(c: CaseLoader) -> void:
 		str(left.node_items))
 
 	# 展开左抽屉：应同时长出访客记录节点，但不直接长出时间节点
-	g.reveal_scene("SCENES_choutiyi")
+	g.reveal_container("item", "ITEMS_choutiyi")
 	check("展开左侧抽屉长出访客记录物品", g.has("item", "ITEMS_fkjl"), str(g.nodes.keys()))
 	check("展开左侧抽屉长出手电筒", g.has("item", "ITEM_shoudiantong"))
 	check("展开左侧抽屉不直接产出时间节点",
@@ -67,10 +67,10 @@ func _test_desktop() -> void:
 	scene.debug.dbg_activate("item:ITEM_chouti")
 	await process_frame
 	check("抽屉 choice 带出左右两个抽屉场景",
-		scene.debug.dbg_cards().has("loc:SCENES_choutiyi")
-		and scene.debug.dbg_cards().has("loc:SCENES_choutier"))
+		scene.debug.dbg_cards().has("item:ITEMS_choutiyi")
+		and scene.debug.dbg_cards().has("item:ITEMS_choutier"))
 
-	scene.debug.dbg_activate("loc:SCENES_choutiyi")
+	scene.debug.dbg_activate("item:ITEMS_choutiyi")
 	await process_frame
 	check("双击左抽屉：访客记录物品卡出现", scene.debug.dbg_cards().has("item:ITEMS_fkjl"),
 		str(scene.debug.dbg_cards().keys()))
@@ -112,16 +112,28 @@ func _test_desktop() -> void:
 	check("提及的人进名册",
 		scene.graph.met_char_ids().has("CHARS_zs") and scene.graph.met_char_ids().has("NPC_FB"),
 		str(scene.graph.met_char_ids()))
+	## 有新人进列表 ⇒ 人物 app 图标挂「新」（此时名册窗尚未打开）。
+	check("新人进列表点亮人物图标", scene.graph.person_badge_new
+		and scene.debug.dbg_badge_text("people") == "新", scene.debug.dbg_badge_text("people"))
 	var pw: PeopleWin = scene.debug.dbg_open_people()
 	await process_frame
 	check("名册标两人仅见于记录",
 		pw != null and pw.row_state("CHARS_zs") == "仅见于记录"
 		and pw.row_state("NPC_FB") == "仅见于记录",
 		pw.row_state("NPC_FB") if pw != null else "null")
+	## 首次进名册挂「新」；点开档案卡即清除。
+	check("纸面提及的人进名册带新角标",
+		scene.graph.person_is_unread("CHARS_zs") and pw != null and pw.row_unread("CHARS_zs"))
+	## 打开名册窗清图标「新」，但行尾角标不动（各自点开档案卡才清）。
+	check("打开名册清图标新角标", not scene.graph.person_badge_new
+		and scene.debug.dbg_badge_text("people") == "")
+	check("开窗不清行尾角标", pw != null and pw.row_unread("CHARS_zs"))
 	scene.debug.dbg_people_row("NPC_FB")
 	await process_frame
 	var pcard := scene.debug.dbg_person_card() as PersonCard
 	check("仅提及的人也能开档案卡", pcard != null and scene.debug.dbg_person_id() == "NPC_FB")
+	check("点开档案卡后该行新角标消失",
+		not scene.graph.person_is_unread("NPC_FB") and pw != null and not pw.row_unread("NPC_FB"))
 	var pp: Dictionary = scene.debug.dbg_person_payload("NPC_FB")
 	check("档案卡状态：仅见于记录", String(pp.get("state", "")) == "仅见于记录", str(pp))
 	check("档案卡首次记录指向访客记录",

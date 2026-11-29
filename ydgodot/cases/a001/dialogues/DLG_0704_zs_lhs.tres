@@ -8,7 +8,7 @@
 [ext_resource type="Script" uid="uid://qct6qckonw31" path="res://core/defs/DialogueDef.gd" id="6_2dsyb"]
 [ext_resource type="Script" uid="uid://dn86qlm67oq1c" path="res://core/defs/DialogueLineDef.gd" id="7_golp7"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="evd_script"]
-[ext_resource type="Resource" path="res://cases/a001/evidence/EVID_CI_zs_word.tres" id="ev_zs"]
+[ext_resource type="Resource" uid="uid://chq47aby5u4pi" path="res://cases/a001/evidence/EVID_CI_zs_word.tres" id="ev_zs"]
 
 [sub_resource type="Resource" id="Resource_fs36s"]
 script = ExtResource("7_golp7")

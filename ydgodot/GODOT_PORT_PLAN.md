@@ -119,8 +119,8 @@ ydgodot/                           # ← 迁移根目录（Godot project.godot �
 | Resource 类 | 承载 | 关键设计 |
 |---|---|---|
 | `CaseDef` | 案件索引 + ConfigDef | 一个案件一个 `case.tres`，按目录索引全部实体 |
-| `SceneDef` | title/content/desc/hiddenClue/canBePicked/image | `hiddenClue.ids` → `Array[ClueDef]` 类型化引用 |
-| `ItemDef` | label/desc/canBePicked/commands/presentReactions…（按当前合并后的 schema） | image → Texture2D 引用 |
+| `SceneDef` | title/content/desc/hiddenClue/image | `hiddenClue.ids` → `Array[ClueDef]` 类型化引用 |
+| `ItemDef` | label/desc/baggable/commands/presentReactions…（按当前合并后的 schema） | image → Texture2D 引用 |
 | `CommandDef` 基类 + 六子类 | text / choice / conditional / useItem / password / reveal | **多态 `@export`**：Inspector 按子类自动出表单，异形结构不再裸 Dictionary |
 | `CharDef` | name/desc/avatar/talkQueue/sceneTalks/reactions/debut | `debut` → SceneDef 引用 |
 | `ClueDef` | label/type/desc | type 用枚举，Inspector 下拉，杜绝打错字 |

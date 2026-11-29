@@ -68,9 +68,6 @@ func _test_data() -> void:
 	check("物×物配方存在", has_item_item)
 	check("物×词配方存在", has_item_word)
 	check("证×物配方存在", has_evidence_item)
-	check("被配方引用的物品标记为原料", c.item_used_in_recipe("ITEM_sxbj")
-		and c.item_used_in_recipe("ITEMS_ccss"))
-	check("未被引用的物品不标原料", not c.item_used_in_recipe("ITEMS_a4paper"))
 
 
 func _test_recipes() -> void:
@@ -316,14 +313,18 @@ func _test_glyph() -> void:
 	scene.debug.dbg_select(item)
 	scene.debug.dbg_refresh_detail(true)
 	var detail: DetailWin = scene.debug.dbg_detail_win()
-	check("物品详情标出可用作证据原料", detail != null and not detail._status_text(
-		scene.graph.node(item), "item").is_empty()
-			and detail._status_text(scene.graph.node(item), "item").contains("可用作证据原料"),
-		"" if detail == null else detail._status_text(scene.graph.node(item), "item"))
-	## 容器物品从「场景」改成「物」后不再有「已探索 / 未探索」状态（那是走过的地点才有）。
+	## 状态行只留可变状态：静态的「可用作证据原料」提示已删。
 	var item_state: String = "" if detail == null else detail._status_text(scene.graph.node(item), "item")
+	check("物品详情不显示可用作证据原料", not item_state.contains("原料"), item_state)
+	## 容器物品从「场景」改成「物」后不再有「已探索 / 未探索」状态（那是走过的地点才有）。
 	check("物品容器详情不显示已探索/未探索",
 		not item_state.contains("已探索") and not item_state.contains("未探索"), item_state)
+	## 台灯的点亮态是真实状态，必须保留。
+	scene.debug.dbg_ensure("item", "ITEM_taideng")
+	await process_frame
+	var lamp_key: String = scene.graph.key_of("item", "ITEM_taideng")
+	var lamp_state: String = "" if detail == null else detail._status_text(scene.graph.node(lamp_key), "item")
+	check("台灯详情保留点亮态", lamp_state.contains("点亮"), lamp_state)
 
 	# 画布合成：Desktop 入口也要把产物上画布、记案卷、弹 toast。
 	scene.debug.dbg_ensure("item", "ITEM_taideng")
@@ -357,6 +358,10 @@ func _test_glyph() -> void:
 	var wm: String = scene.graph.key_of("evidence", "CLUES_wmhj")
 	check("唱机组合的录音运行时 origin=synth",
 		String(scene.graph.node(wm).origin) == "synth", str(scene.graph.node(wm).origin))
+	## 真实状态：唱机装上零件后详情要显示「已装上」，不随静态提示一起被删。
+	var changer_state: String = "" if detail == null else detail._status_text(
+		scene.graph.node(scene.graph.key_of("item", "ITEMS_changji")), "item")
+	check("唱机详情保留装上态", changer_state.contains("已装上"), changer_state)
 	check("详情窗证状态不显示来源", detail != null
 		and not detail._status_text(scene.graph.node(wm), "evidence").contains("所得")
 		and not detail._status_text(scene.graph.node(wm), "evidence").contains("证 · "),

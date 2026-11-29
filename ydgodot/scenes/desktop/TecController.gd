@@ -234,7 +234,7 @@ func _tec_talk_lines(sid: String) -> Array:
 	if tec == null:
 		return []
 	for st in tec.scene_talks:
-		if st != null and st.scene != null and st.scene.id == sid:
+		if st != null and st.scene != null and CaseLoader.ref_id(st.scene) == sid:
 			return st.lines
 	return []
 
@@ -412,7 +412,9 @@ func _on_tec_analysis_done(target: String) -> void:
 	var kind := n.kind
 	var id := n.id
 	var label := n.label if n.label != "" else id
-	if GraphState.is_scene_kind(kind):
+	## 容器物品（尸体 / 抽屉 / 暗格）与场景一样有 TEC 档案解读：
+	## 它们从 loc 迁到 item 后不能再靠 kind 排除，改用「场景类 or 容器节点」。
+	if GraphState.is_scene_kind(kind) or desk.graph.is_container_node(key):
 		var talks := _tec_talk_lines(id)
 		var prog := int(desk.graph.tec_prog.get(id, 0))
 		var unread := talks.size() - prog

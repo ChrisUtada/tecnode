@@ -263,7 +263,7 @@ func _norm_field_json(f: Dictionary) -> Dictionary:
 ## 都在 Godot 检查器里直接编辑（JSON 只留作历史档案）。其余字段照旧逐字段对账。
 ## 节点的归属也不再由正文标签决定 —— 那件事由下面的「节点清单可解析」守着。
 func _norm_scene(r: SceneDef) -> Dictionary:
-	return {"title": r.title, "canBePicked": r.can_be_picked,
+	return {"title": r.title,
 		"hiddenText": (r.hidden_clue.text if r.hidden_clue != null else null),
 		"hiddenIds": _clue_ids(r.hidden_clue)}
 
@@ -271,7 +271,6 @@ func _norm_scene(r: SceneDef) -> Dictionary:
 func _norm_scene_json(d: Dictionary) -> Dictionary:
 	var h = d.get("hiddenClue", null)
 	return {"title": String(d.get("title", "")),
-		"canBePicked": bool(d.get("canBePicked", false)),
 		"hiddenText": (String(h.get("text", "")) if h != null else null),
 		"hiddenIds": (h.get("ids", []) if h != null else [])}
 
@@ -284,7 +283,7 @@ func _norm_item(r: ItemDef) -> Dictionary:
 	for e in r.excerpts:
 		exs.append({"text": e.text,
 			"to": ("loc:" + e.target_scene.id) if e.target_scene != null else ("char:" + e.target_char.id)})
-	return {"label": r.label, "canBePicked": r.can_be_picked,
+	return {"label": r.label,
 		"toggleLight": r.toggle_light, "needsLitToUse": r.needs_lit_to_use,
 		"litOn": r.lit_on_message, "litOff": r.lit_off_message, "litFail": r.lit_fail_message,
 		"commands": cmds, "excerpts": exs,
@@ -301,7 +300,6 @@ func _norm_item_json(d: Dictionary) -> Dictionary:
 		exs.append({"text": String(e.get("text", "")), "to": String(e.get("to", ""))})
 	var h = d.get("hiddenClue", null)
 	return {"label": String(d.get("label", "")),
-		"canBePicked": bool(d.get("canBePicked", false)),
 		"toggleLight": bool(d.get("toggleLight", false)), "needsLitToUse": bool(d.get("needsLitToUse", false)),
 		"litOn": String(d.get("litOnMessage", "")), "litOff": String(d.get("litOffMessage", "")),
 		"litFail": String(d.get("litFailMessage", "")),

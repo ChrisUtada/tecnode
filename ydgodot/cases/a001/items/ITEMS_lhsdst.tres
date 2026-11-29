@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://bqbukqaih7dwv"]
+
+[ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="1_itemdef"]
+
+[resource]
+script = ExtResource("1_itemdef")
+id = "ITEMS_lhsdst"
+label = "陆珩松的尸体"
+content = "绷带之下，尸体的状况惨不忍睹。死去的陆珩松披着白大褂，暴露在外的皮肤上布满溃烂和黑褐色的斑块，在毫无血色的皮肤上显得尤为刺眼。\n一张皱巴巴的纸斜插在衣服的左侧袋里，而在右侧口袋里藏着一枚唱针。\n\n问问TEC\n返回植物学家的花园"
+desc = "绷带之下，陆珩松的尸体惨不忍睹。"
+baggable = false
+node_items = PackedStringArray("ITEMS_zbbdz", "ITEMS_cz")
+node_chars = PackedStringArray("CHARS_luhengs")
+node_locs = PackedStringArray("ITEMS_body", "SCENES_garden")
+node_clues = PackedStringArray()

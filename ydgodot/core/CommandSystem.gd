@@ -82,7 +82,7 @@ func _run_choice(node_key: String, cmd: ChoiceCommandDef) -> Dictionary:
 				# `ensureSceneNode` + `link(cond)`，不 reveal）。内容要玩家自己双击那个抽屉才展开。
 				# 旧版在这里调 `reveal_scene`，等于双击一下抽屉就把两个抽屉里的东西全倒出来，
 				# 抽屉还一出生就记成「已探索」—— 手电筒也因此不劳而获。
-				var sid := o.payload.scene.id
+				var sid := CaseLoader.ref_id(o.payload.scene)
 				var skey := graph.scene_key(sid)
 				var exists := graph.nodes.has(skey)
 				graph.add_node("loc", sid)
@@ -90,7 +90,7 @@ func _run_choice(node_key: String, cmd: ChoiceCommandDef) -> Dictionary:
 					graph.mark_fresh(skey)
 					spawn.append(skey)
 				else:
-					messages.append("「%s」已经在画布上了" % o.payload.scene.title)
+					messages.append("「%s」已经在画布上了" % CaseLoader.ref_title(o.payload.scene))
 				graph.link(node_key, skey, "cond")
 			else:
 				var r := _apply_payload(o.payload, node_key)
@@ -228,12 +228,18 @@ func _apply_payload(payload: PayloadDef, node_key: String, origin := "tec") -> D
 		graph.link(node_key, key, "entity")
 		(out["spawn"] as Array).append(key)
 	if payload.scene != null:
-		var was_explored := graph.explored.has(payload.scene.id)
-		var fresh := graph.reveal_scene(payload.scene.id)
+		var sid := CaseLoader.ref_id(payload.scene)
+		var was_explored := graph.explored.has(sid)
+		## 目标可能是场景或容器物品（抽屉 / 暗格 / 尸体），按 id 派发到对应揭示路径。
+		var fresh: Array = []
+		if case_def != null and case_def.kind_of_id(sid) == "item":
+			fresh = graph.reveal_container("item", sid)
+		else:
+			fresh = graph.reveal_scene(sid)
 		(out["reveal"] as Array).append_array(fresh)
-		out["next_scene"] = payload.scene.id
+		out["next_scene"] = sid
 		if not was_explored:
-			out["first_scene"] = payload.scene.id
+			out["first_scene"] = sid
 	return out
 
 

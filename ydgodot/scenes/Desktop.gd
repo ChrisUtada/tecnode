@@ -324,6 +324,7 @@ var _infer_badge: PanelContainer = null
 var _bag_badge: PanelContainer = null
 var _clue_badge: PanelContainer = null
 var _log_badge: PanelContainer = null
+var _people_badge: PanelContainer = null
 
 ## 窗口物理尺寸按屏幕可用区算 —— **绝不能写死**。旧版 `window_*_override` 写死
 ## 1280×800，在 2560×1440 上只占 28% 面积，这就是「看着偏小」的根因。

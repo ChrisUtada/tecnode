@@ -27,6 +27,9 @@ func _toggle_people() -> void:
 		_close_person_card())
 	desk._desk.add_child(desk._people_win)
 	desk.windows._place_z(desk._people_win, Desktop.ZR_WIN)
+	## 打开名册窗 = 图标「新」已读；行尾角标不动（各自点开档案卡才清）。
+	desk.graph.mark_people_badge_seen()
+	desk.launcher._refresh_app_icons()
 
 
 func _refresh_people_win() -> void:
@@ -54,6 +57,9 @@ func _refresh_person_card() -> void:
 func _on_people_row(id: String) -> void:
 	if not desk.session._require_case():
 		return
+	## 点开档案卡即视为「查看过」：清掉名册行的「新」，随后重画名册。
+	desk.graph.mark_person_seen(id)
+	_refresh_people_win()
 	_open_person_card(id)
 
 
@@ -180,7 +186,7 @@ func _person_payload(id: String) -> Dictionary:
 			## 首次记录取真正读到名字的地方（访客记录），不拿 debut 剧透是哪一天。
 			first_scene = desk.graph.mention_source(id)
 		elif first_scene == "" and ch.debut != null:
-			first_scene = ch.debut.id
+			first_scene = CaseLoader.ref_id(ch.debut)
 	elif id == "CHARS_EXEC":
 		name_text = "执行者"
 		role = "推演执行者"

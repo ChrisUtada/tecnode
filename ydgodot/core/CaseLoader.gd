@@ -449,17 +449,6 @@ func _recipe_side_matches(raw: Resource, kind: String, id: String) -> bool:
 	return false
 
 
-## 物品是否被任何证据配方引用：详情窗据此显示「可用作证据原料」。
-func item_used_in_recipe(id: String) -> bool:
-	for r in evidence_recipes:
-		if r == null:
-			continue
-		for raw in [r.a, r.b]:
-			if raw is ItemDef and String((raw as ItemDef).id) == id:
-				return true
-	return false
-
-
 func evidence_tier_of(id: String) -> String:
 	var ev := evidence_of(id)
 	return ev.tier if ev != null else ""
@@ -501,6 +490,32 @@ func scene_title(id: String) -> String:
 	return s.title if s != null else id
 
 
+## 按 id 判它属于 item 还是场景表：debut / payload.scene / memory.where 统一用它派发 kind。
+func kind_of_id(id: String) -> String:
+	if item_of(id) != null:
+		return "item"
+	if scene_of(id) != null:
+		return "loc"
+	return ""
+
+
+## 通用资源引用辅助：debut / payload.scene / memory.where / sceneTalks.scene
+## 现在存的是 Resource（SceneDef 或 ItemDef），统一在这里取 id / 标题 / 节点 kind。
+static func ref_id(res: Resource) -> String:
+	if res == null:
+		return ""
+	return String(res.get("id"))
+
+
+static func ref_title(res: Resource) -> String:
+	if res == null:
+		return ""
+	var raw: String = String(res.get("title"))
+	if raw == "":
+		raw = String(res.get("label"))
+	return raw if raw != "" else ref_id(res)
+
+
 # ── 画布节点清单（显式数据）──────────────────────────────────────────────
 ## 场景 / 容器物品展开时长出哪些节点，**只读资源上的四栏 id**，不再从正文标签推。
 ## 正文与画布从此互不影响：正文改写、标签删净，画布该有的东西一个不少。
@@ -534,18 +549,28 @@ func _merge_nodes(items_s: PackedStringArray, chars_s: PackedStringArray,
 	var out: Array = []
 	_collect_ids(out, "item", items_s, items, host_id)
 	_collect_ids(out, "char", chars_s, chars, host_id)
-	_collect_ids(out, "loc", locs_s, scenes, host_id)
+	## node_locs 里若写了已迁到 items 的容器 id（如陆珩松尸体指向 ITEMS_body），
+	## 按实际表判 kind，避免生成不存在的 loc:ITEMS_body 悬空引用。
+	var loc_kinds: Array = []
+	for lid in locs_s:
+		loc_kinds.append("item" if items.has(String(lid)) else "loc")
+	_collect_ids(out, loc_kinds, locs_s, scenes, host_id)
 	_collect_ids(out, "evidence", clues_s, evidences, host_id)
 	return out
 
 
-func _collect_ids(out: Array, kind: String, ids: PackedStringArray,
+func _collect_ids(out: Array, kind, ids: PackedStringArray,
 		table: Dictionary, host_id: String) -> void:
-	for id in ids:
-		if table.has(id):
-			out.append({"kind": kind, "id": String(id)})
+	## kind 可为 String（整栏统一）或 Array（逐 id 判，用于 node_locs 混装）。
+	for i in ids.size():
+		var id := String(ids[i])
+		var k := String(kind[i]) if kind is Array else String(kind)
+		if items.has(id) and k == "loc":
+			k = "item"
+		if (k == "item" and items.has(id)) or (k != "item" and table.has(id)):
+			out.append({"kind": k, "id": id})
 		else:
-			unknown_nodes.append("%s → %s:%s" % [host_id, kind, id])
+			unknown_nodes.append("%s → %s:%s" % [host_id, k, id])
 
 
 func is_time_id(id: String) -> bool:
@@ -571,7 +596,7 @@ func memory_scene_ids() -> Array:
 func memories_for(when_id: String) -> Array[MemoryDef]:
 	var out: Array[MemoryDef] = []
 	for m in memories:
-		if m != null and m.when != null and m.when.id == when_id:
+		if m != null and m.when != null and CaseLoader.ref_id(m.when) == when_id:
 			out.append(m)
 	return out
 
@@ -581,9 +606,9 @@ func memory_for(when_id: String, who_id: String, where_id: String) -> MemoryDef:
 	for m in memories:
 		if m == null:
 			continue
-		if m.when != null and m.when.id == when_id \
+		if m.when != null and CaseLoader.ref_id(m.when) == when_id \
 			and m.who != null and m.who.id == who_id \
-			and m.where != null and m.where.id == where_id:
+			and m.where != null and CaseLoader.ref_id(m.where) == where_id:
 			return m
 	return null
 
@@ -608,7 +633,7 @@ func time_brief_of(t: String) -> Dictionary:
 	var who_names: Array = []
 	for m in mems:
 		if where == "" and m.where != null:
-			where = m.where.title
+			where = CaseLoader.ref_title(m.where)
 		if m.who != null and not who_names.has(m.who.name):
 			who_names.append(m.who.name)
 	var summary := ""

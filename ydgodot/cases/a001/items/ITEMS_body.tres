@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://choqbh6t88oog"]
+
+[ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="1_hsrh6"]
+[ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="1_itemdef"]
+[ext_resource type="Script" uid="uid://b02w85llmhtcr" path="res://core/defs/ExcerptDef.gd" id="2_agntp"]
+[ext_resource type="Script" uid="uid://cti0guintk12h" path="res://core/defs/HiddenClueDef.gd" id="2_hc"]
+[ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="3_ev"]
+[ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_V_luheng.tres" id="4_ev0"]
+
+[sub_resource type="Resource" id="Resource_hc"]
+script = ExtResource("2_hc")
+text = "死者身份：植物学家植物学家陆珩松"
+clues = Array[ExtResource("3_ev")]([ExtResource("4_ev0")])
+
+[resource]
+script = ExtResource("1_itemdef")
+id = "ITEMS_body"
+label = "尸体"
+desc = "一具被吊死的尸体，你上前仔细查看。"
+content = "黑影被手电筒照亮，出现在眼前的是一具吊死的尸体。
+死者修长的身体被绑带绷带紧紧缠绕着。头部只露出了紧闭的双眼。
+下腹部右侧流出的血液浸透了绷带。
+粗糙的绳索从屋顶垂下，绕过死者的脖颈，勒出了一条深深的血痕。
+尸体上散发而出的气味，并非腐臭，而是淡淡的湿青草气味。
+
+问问TEC
+返回 植物学家的花园"
+baggable = false
+hidden_clue = SubResource("Resource_hc")
+node_items = PackedStringArray("ITEMS_bd", "ITEMS_xfbyc", "ITEMS_ccss", "ITEMS_xh")
+node_chars = PackedStringArray()
+node_locs = PackedStringArray("SCENES_garden")
+node_clues = PackedStringArray()

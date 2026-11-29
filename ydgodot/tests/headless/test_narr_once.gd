@@ -44,7 +44,7 @@ func _initialize() -> void:
 	scene.debug.dbg_ensure("item", "ITEM_chouti")
 	scene.debug.dbg_activate("item:ITEM_chouti")
 	await process_frame
-	scene.debug.dbg_activate("loc:SCENES_choutiyi")
+	scene.debug.dbg_activate("item:ITEMS_choutiyi")
 	await process_frame
 	scene.debug.dbg_clear_narr()
 	await process_frame

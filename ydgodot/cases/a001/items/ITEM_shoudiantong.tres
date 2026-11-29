@@ -16,7 +16,6 @@ script = ExtResource("2_0ock6")
 id = "ITEM_shoudiantong"
 label = "手电筒"
 desc = "还能使用的手电筒。要先打开它，才能照出黑暗里的东西。"
-can_be_picked = true
 toggle_light = true
 needs_lit_to_use = true
 lit_on_message = "打开了，一束苍白的光柱在黑暗里切出一道口子"

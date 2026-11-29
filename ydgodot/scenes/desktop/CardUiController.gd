@@ -238,7 +238,8 @@ func _toggle_container(kind: String, id: String) -> void:
 		if left > 0:
 			desk._log("「%s」另有 %d 个节点留在画布上（已固定 / 与场外相连）"
 				% [desk.case_def.label_of(kind, id), left], "sys")
-		desk._show_toast("收起了「%s」" % desk.case_def.label_of(kind, id))
+		## 折叠是肉眼可见的可逆动作，不再弹 toast 确认（原先「收起了…」是写死的通用
+		## 模板，每个容器说法都一样，且视觉反馈已足够）。留下的 _log 是有意义的信息。
 		desk.canvas._relayout(true)
 		desk.session._commit(before)
 		return

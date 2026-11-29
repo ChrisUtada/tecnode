@@ -17,7 +17,6 @@ script = ExtResource("6_upcah")
 id = "ITEMS_ccss"
 label = "粗糙的绳索"
 desc = "粗大的绳索边缘因摩擦产生了大量的毛刺，黑红的血液已经渗入绳索之中。"
-can_be_picked = true
 hidden_clue = SubResource("Resource_4on64")
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

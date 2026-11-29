@@ -29,7 +29,7 @@ func _test_data() -> void:
 	var body_lines: Array = []
 	var garden_lines: Array = []
 	for st in tec.scene_talks:
-		if st.scene != null and st.scene.id == "SCENES_body":
+		if st.scene != null and st.scene.id == "ITEMS_body":
 			body_lines = st.lines
 		if st.scene != null and st.scene.id == "SCENES_garden":
 			garden_lines = st.lines
@@ -166,14 +166,14 @@ func _test_desktop() -> void:
 	check("还原后卡片隐藏", not bool(info["chip_visible"]))
 	check("还原保留对话历史", scene.debug.dbg_tec_win().line_count() == 4)
 
-	scene.debug.dbg_expand("SCENES_body")
+	scene.debug.dbg_expand_item("ITEMS_body")
 	await process_frame
-	check("尸体节点已上画布", scene.graph.has("loc", "SCENES_body"))
-	scene.debug.dbg_tec_analyze("SCENES_body")
+	check("尸体节点已上画布", scene.graph.has("item", "ITEMS_body"))
+	scene.debug.dbg_tec_analyze("ITEMS_body")
 	info = scene.debug.dbg_tec_info()
 	check("拖场景开始分析", bool(info["win"]["analyzing"]))
 	check("窗口内分析条可见", bool(info["win"]["analysis_visible"]))
-	check("分析目标为尸体", String(info["win"]["target"]) == "loc:SCENES_body", String(info["win"]["target"]))
+	check("分析目标为尸体", String(info["win"]["target"]) == "item:ITEMS_body", String(info["win"]["target"]))
 	check("分析开始追加接收句", scene.debug.dbg_tec_win().dbg_lines().back().contains("接收「尸"))
 	var before_lines: int = scene.debug.dbg_tec_win().line_count()
 	check("分析中拒绝第二个任务", not scene.debug.dbg_tec_analyze_key("loc:SCENES_garden"))
@@ -197,10 +197,10 @@ func _test_desktop() -> void:
 		"null" if tec_win == null else "%s / %s" % [
 			tec_win.get_global_rect(), tec_win._hint.get_global_rect()])
 	check("捕获尸体隐藏证据", (scene.graph.captured as Dictionary).has("CLUES_V_luheng"))
-	check("尸体档案进度 1", int(scene.graph.tec_prog.get("SCENES_body", 0)) == 1)
+	check("尸体档案进度 1", int(scene.graph.tec_prog.get("ITEMS_body", 0)) == 1)
 	check("卡片点未读圆点", bool(info["dot"]) and chip.dbg_state()["dot"])
 	check("卡片完成文案", chip.status_text().contains("分析完成"), chip.status_text())
-	check("完成后追加档案台词", scene.graph.tec_prog.has("SCENES_body") and scene.debug.dbg_tec_win().line_count() > before_lines,
+	check("完成后追加档案台词", scene.graph.tec_prog.has("ITEMS_body") and scene.debug.dbg_tec_win().line_count() > before_lines,
 		str(scene.debug.dbg_tec_win().line_count()))
 	var seen_hidden := false
 	for line in scene.debug.dbg_tec_win().dbg_lines():
@@ -216,25 +216,25 @@ func _test_desktop() -> void:
 	check("展开即已读", not bool(info["dot"]) and not bool(info["chip_visible"]))
 	check("TEC 完成计数 1", scene.debug.dbg_tec_win().done_count() == 1, str(scene.debug.dbg_tec_win().done_count()))
 
-	var body_prog_before := int(scene.graph.tec_prog.get("SCENES_body", 0))
-	scene.debug.dbg_tec_analyze("loc:SCENES_body")
+	var body_prog_before := int(scene.graph.tec_prog.get("ITEMS_body", 0))
+	scene.debug.dbg_tec_analyze("item:ITEMS_body")
 	scene.debug.dbg_tec_complete()
 	await process_frame
 	await process_frame
-	check("尸体档案第二条", int(scene.graph.tec_prog.get("SCENES_body", 0)) == body_prog_before + 1,
-		str(scene.graph.tec_prog.get("SCENES_body", 0)))
-	check("第二次不再捕获", int(scene.graph.tec_prog.get("SCENES_body", 0)) == 2)
+	check("尸体档案第二条", int(scene.graph.tec_prog.get("ITEMS_body", 0)) == body_prog_before + 1,
+		str(scene.graph.tec_prog.get("ITEMS_body", 0)))
+	check("第二次不再捕获", int(scene.graph.tec_prog.get("ITEMS_body", 0)) == 2)
 	var body_lines_done := false
 	for line in scene.debug.dbg_tec_win().dbg_lines():
 		if String(line).contains("大量可以捕获"):
 			body_lines_done = true
 	check("第二条档案已播出", body_lines_done, str(scene.debug.dbg_tec_win().dbg_lines()))
 
-	scene.debug.dbg_tec_analyze("loc:SCENES_body")
+	scene.debug.dbg_tec_analyze("item:ITEMS_body")
 	scene.debug.dbg_tec_complete()
 	await process_frame
 	await process_frame
-	check("档案读完不再推进", int(scene.graph.tec_prog.get("SCENES_body", 0)) == 2)
+	check("档案读完不再推进", int(scene.graph.tec_prog.get("ITEMS_body", 0)) == 2)
 	var all_read := false
 	var no_clue := false
 	for line in scene.debug.dbg_tec_win().dbg_lines():

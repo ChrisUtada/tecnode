@@ -67,6 +67,9 @@ func _build_icons() -> void:
 	desk._bag_badge = _make_badge(desk._bag_btn, "bag_badge")
 	desk._clue_badge = _make_badge(desk._clue_btn, "clue_badge")
 	desk._log_badge = _make_badge(desk._log_btn, "log_badge")
+	## 人物图标「新」：有新人进列表就亮，打开名册窗即清（与名册行尾角标解耦）。
+	desk._people_badge = _make_badge(desk._people_btn, "people_badge", "新")
+	desk._people_badge.visible = false
 	desk._garden_badge = _make_badge(desk._garden_btn, "garden_badge")
 	_reset_icon_positions()
 
@@ -375,3 +378,6 @@ func _refresh_count_badges() -> void:
 	_set_badge(desk._bag_badge, ("%d 件" % bag) if bag > 0 else "")
 	_set_badge(desk._clue_badge, ("%d 条" % ledger) if ledger > 0 else "")
 	_set_badge(desk._log_badge, str(desk._log_unread) if desk._log_unread > 0 else "")
+	## 人物图标「新」：有新人进名册亮，打开名册窗清（graph.person_badge_new）。
+	if desk._people_badge != null and is_instance_valid(desk._people_badge):
+		desk._people_badge.visible = desk.graph.person_badge_new

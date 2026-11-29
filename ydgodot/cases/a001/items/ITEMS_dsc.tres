@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="1_odxdk"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="2_gv1tk"]
-[ext_resource type="Resource" path="res://cases/a001/items/ITEMS_zbbdz.tres" id="2_rlndn"]
+[ext_resource type="Resource" uid="uid://xrcmhjdndn3d" path="res://cases/a001/items/ITEMS_zbbdz.tres" id="2_rlndn"]
 [ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="3_gv1tk"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_xds.tres" id="3_pdhfu"]
 [ext_resource type="Script" uid="uid://cahtap1xp8427" path="res://core/defs/commands/UseItemCommandDef.gd" id="4_pdhfu"]
@@ -20,7 +20,6 @@ script = ExtResource("3_gv1tk")
 id = "ITEMS_dsc"
 label = "大豕草"
 desc = "伞形科独活属多年生草本植物。"
-can_be_picked = true
 commands = Array[ExtResource("1_odxdk")]([SubResource("Resource_m3njp")])
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

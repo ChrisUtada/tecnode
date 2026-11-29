@@ -67,7 +67,7 @@ func _test_context(c: CaseLoader) -> void:
 	check("键顺序无关", ds.set_key(["CHARS_luhengs", "CHARS_zs"]) == ds.set_key(["CHARS_zs", "CHARS_luhengs"]))
 	check("两人不是话语", not ds.has_speech("CHARS_zs"))
 
-	var wrong_where := {"when": "SCENES_0704", "where": "SCENES_body"}
+	var wrong_where := {"when": "SCENES_0704", "where": "ITEMS_body"}
 	check("地点不符 = miss", ds.dialogue_fit(zs_lhs, wrong_where) == "miss",
 		ds.dialogue_fit(zs_lhs, wrong_where))
 
@@ -153,7 +153,7 @@ func _test_desktop(c: CaseLoader) -> void:
 	check("对话系统就绪", scene.debug.dbg_dialogues() != null)
 	check("初始无对话窗", scene.debug.dbg_chat() == null)
 
-	scene.debug.dbg_expand("SCENES_lhsdst")
+	scene.debug.dbg_expand_item("ITEMS_lhsdst")
 	scene.debug.dbg_expand_item("ITEMS_fkjl")
 	await process_frame
 	scene.debug.dbg_set_time("SCENES_0602")

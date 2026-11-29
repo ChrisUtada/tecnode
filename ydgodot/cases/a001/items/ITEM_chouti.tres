@@ -4,9 +4,9 @@
 [ext_resource type="Script" uid="uid://dkyhuc6wefimy" path="res://core/defs/ChoiceOptionDef.gd" id="2_i4iou"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="2_moej5"]
 [ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="3_moej5"]
-[ext_resource type="Resource" path="res://cases/a001/scenes/SCENES_choutiyi.tres" id="4_66vs6"]
+[ext_resource type="Resource" uid="uid://cw7gl86p4mgs1" path="res://cases/a001/items/ITEMS_choutiyi.tres" id="4_66vs6"]
 [ext_resource type="Script" uid="uid://ddv5xqm2n7vet" path="res://core/defs/PayloadDef.gd" id="5_qa4r7"]
-[ext_resource type="Resource" path="res://cases/a001/scenes/SCENES_choutier.tres" id="6_ue5hu"]
+[ext_resource type="Resource" uid="uid://cgbsifejf3c0i" path="res://cases/a001/items/ITEMS_choutier.tres" id="6_ue5hu"]
 [ext_resource type="Script" uid="uid://c70gudwpn2jnt" path="res://core/defs/commands/ChoiceCommandDef.gd" id="7_1immc"]
 [ext_resource type="Script" uid="uid://b02w85llmhtcr" path="res://core/defs/ExcerptDef.gd" id="8_5bt6u"]
 

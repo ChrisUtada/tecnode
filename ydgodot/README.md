@@ -84,7 +84,7 @@
   - 回归：`test_ui.gd` 79 项（P0 新增 26 条：单击不激活 / 右键钉住 + 角标 / 坐标写回 / 拒收回原位 / 落点 11 项白名单 / 连线层有线段 / 滚轮缩放 / 点空白清选中 / 详情窗 / 反应表 / 袋行拖回落在松手点；批 2 新增 12 条见下）
 - **交互层 · 批 1（名册 / 日志 / 图标栏）**：✅ 已落地（差距报告 §0.2，实证截图 `docs/p2_21_people.png`、`docs/p2_22_log.png`）
   - 人物名册 `PeopleWin`（`人物`，324×399 body）：常驻两人（TEC / 执行者）在前，其余按 id 排序。「已结识」= 画布上有已登场节点 ∪ 到过某时刻（`card_seen`）∪ 探索过 `sceneTalks` 覆盖的场景。**读名字也算一层**：展开过的场景/容器 `node_chars` 里列了、但 debut 不在此处的人，记进 `graph.mentioned`（只留首次来源），进名册但状态为「仅见于记录」，**不建画布卡**（2026-11-29，只改 Godot；Web 仍是「纸面提及不算」）
-  - 名册行：48×48 头像（TEC / 执行者用各自窗里那张，其余首字方块）；状态列只给状态词（`助手窗` / `推演` / `仅见于记录` / `未交谈` / `可继续` / `已聊完` / `无对话文本`），**不给 x/y 计数**
+  - 名册行：48×48 头像（TEC / 执行者用各自窗里那张，其余首字方块）；状态列只给状态词（`助手窗` / `推演` / `仅见于记录` / `未交谈` / `可继续` / `已聊完` / `无对话文本`），**不给 x/y 计数**。行尾「新」胶囊：人物首次进列表（纸面提及或真正遇到）挂上，点开档案卡即清除；记在 `GraphState.person_unread`（随 timeline 存档），与画布卡角标分开。人物 app 图标也有「新」：有新人进列表亮，打开名册窗即清（`GraphState.person_badge_new`，与行尾角标解耦，行尾要各自点开档案卡才清）
   - 仅提及的人可点开人物档案卡：状态「仅见于记录」、`首次记录 · <读到名字的场景>`（不拿 debut 剧透日期）、**无动作按钮**（切到哪个时间档、人在不在当前场景，档案卡答不了，不叫人上画布）。进到 debut 档后名册状态与已开卡摘要经 `PersonCard.refresh_summary()` 同步升级，不重建卡、保留备注与位置
   - 名册动作：点常驻行 = 开 TEC 窗 / 推演桌布（卡内「打开对话窗」/「打开推演」/ 调查员「查看证件」）；点普通行 = 只开档案卡。**没配 commands 的人物**双击画布卡 → **说下一句**（`charTalkQueue` = `talkQueue` + 他所在场景的 `sceneTalks`）；配了 commands 的人物双击走命令产出
   - 因果追踪 `LogWin`（`因果追踪`，320×383 body）：条目按 kind 上样式（`sys` 加粗 + `▍ ` / `warn` 灰 + `※ ` / `err` 反白 / `cap` 下划线 / `act` 浅底），自动滚到底，空档给占位行
@@ -294,7 +294,7 @@ GODOT="$GODOT" ./ydgodot/tools/run_tests.sh ydgodot/tests/headless/test_p0.gd
 - 交互细节：hover 手形与阴影（N8）/ 入场 pop（V4）/ 无文本入口药丸（V5）/ dim .32（V6）/ 场景命令前置（N7）
 - 落点：11 项单一表（3 窗口 + 5 图标 + TEC 头像 + 助手卡片 + 推演桌布），悬停高亮与松手分派共用
 - 窗口基类：拖动标题栏、关闭、内容流 / 定位容器分离
-- 详情窗：简介 / 状态（来源行已删；证状态只标感官类别「听觉证据」等，人物不列状态；容器物品不列「已探索/未探索」，只报折叠）+ 重看叙事 / 播放音乐按钮
+- 详情窗：简介 / 状态 + 重看叙事 / 播放音乐按钮。状态行**只留玩家操作会变的属性**：点亮 / 装上 / 折叠 / 探索；证的固有感官类别「听觉证据」等保留；人物与词不列状态。静态提示与操作引导一律不写（「可用作证据原料」「词·证言（与物合成证）」「双击可展开」「先点亮它…」「暂未发现入口」全删，卡面视觉已编码状态）；来源行已删
 - 容器叙事：场景与容器物品（书桌 / 垃圾桶 / 访客记录）首次展开都弹叙事卡，正文取 `SceneDef.content` / `ItemDef.content`（不是 desc），对齐 Web `renarrScene(containerData)`；折叠再展开不重弹，详情窗「重看叙事」可随时重放
 - TEC 对话 / 分析：5–8 秒进度条 + `--fast` 旁路 + 闲聊 + 档案解读 + 右下角助手卡片
 - 结局演出：分幕台词按 `delay` 落下、点击继续、遮罩收幕
@@ -322,6 +322,7 @@ GODOT="$GODOT" ./ydgodot/tools/run_tests.sh ydgodot/tests/headless/test_p0.gd
 | 叙事卡 | 锚在触发节点上方、可拖 | Godot 已锚定（`anchorAboveOrBelow`）且可拖，锚定前先落第一行再量高 |
 | 手电筒来源 | 书桌 → 左侧抽屉 → 手电筒 | Godot 保留同一开局链路：起始场景 → 书桌 → 左侧抽屉 → 手电筒 |
 | 访客记录类型 | Web 是场景 `SCENES_fkjl` | Godot 改为**容器物品 `ITEMS_fkjl`**（卡面显示「物品」，`baggable=true` 可收进「物品」窗再取回）；展开仍带出 6/2、7/4 两档 + 记下朱穗 / 傅柏的纸面提及。Web 不动 |
+| 抽屉 / 暗格 / 尸体 | Web 都是场景 | Godot 改为容器物品 `ITEMS_choutiyi` / `ITEMS_choutier` / `ITEMS_cjag` / `ITEMS_body` / `ITEMS_lhsdst`。`debut`（陆珩松）、命令 `payload.scene`、`memory.where`、`sceneTalks.scene` 四组强类型字段从 `SceneDef` 放宽为 `Resource`，`CaseLoader.ref_id/ref_title` + `kind_of_id` 统一派发；`normalize_kind("loc", id)` 对实为物品的 id 自动收敛到 `item`，`scene_key` 全部自动适配。尸体仍有 TEC 档案解读（`is_container_node` 纳入）。Web 不动 |
 | 数据形态 | `data/case-a001.json` 直读 | `cases/a001/**/*.tres`（P1.1），JSON 冻结为只读档案 |
 | 场景节点归属 | 正文里 `[item:X]` 标签现推（`sceneTags()`） | **显式四栏 id**（`node_items` / `node_chars` / `node_locs` / `node_clues`）——正文改写不再改变画布，节点只在检查器里增删 |
 | 结局触发 | 推演桌布命中配方 | Godot 同样接推演桌布；`--shot` 可直接播放 `TRUE_E` 用于截图 |

@@ -17,7 +17,6 @@ script = ExtResource("6_07yes")
 id = "ITEMS_rxbs"
 label = "染血的美工刀"
 desc = "一把染血的美工刀，与陆珩松身上的伤口匹配，看来是正是凶器。"
-can_be_picked = true
 hidden_clue = SubResource("Resource_8yr0e")
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

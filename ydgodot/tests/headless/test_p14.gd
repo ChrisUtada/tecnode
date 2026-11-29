@@ -123,9 +123,9 @@ func _test_desktop_flow() -> void:
 	await process_frame
 
 	# TEC 解读尸体 → hiddenClue 上画布
-	scene.debug.dbg_expand("SCENES_body")
+	scene.debug.dbg_expand_item("ITEMS_body")
 	await process_frame
-	scene.debug.dbg_tec_analyze("SCENES_body")
+	scene.debug.dbg_tec_analyze("ITEMS_body")
 	scene.debug.dbg_tec_complete()
 	await process_frame
 	await process_frame

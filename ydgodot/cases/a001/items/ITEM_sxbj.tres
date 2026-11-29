@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="1_pichl"]
 [ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="2_kuvrc"]
-[ext_resource type="Resource" path="res://cases/a001/items/ITEMS_dlh.tres" id="3_4qea2"]
+[ext_resource type="Resource" uid="uid://ctnw6cqfflwgs" path="res://cases/a001/items/ITEMS_dlh.tres" id="3_4qea2"]
 [ext_resource type="Resource" uid="uid://dlmudykwwe63l" path="res://cases/a001/items/ITEMS_yjh.tres" id="4_fmts2"]
 [ext_resource type="Resource" uid="uid://khs6s81wj7cr" path="res://cases/a001/items/ITEMS_dsc.tres" id="5_tkq6a"]
-[ext_resource type="Resource" path="res://cases/a001/items/ITEMS_bah.tres" id="6_gb2ic"]
+[ext_resource type="Resource" uid="uid://h7bslajrlk7d" path="res://cases/a001/items/ITEMS_bah.tres" id="6_gb2ic"]
 [ext_resource type="Resource" uid="uid://crk31gjiwviwt" path="res://cases/a001/items/ITEMS_a4paper.tres" id="7_2kb6q"]
 [ext_resource type="Resource" uid="uid://dd5d8yipq48wj" path="res://cases/a001/items/ITEM_taideng.tres" id="8_70cav"]
 [ext_resource type="Resource" uid="uid://cdmo7osahg4ou" path="res://cases/a001/items/ITEM_shoudiantong.tres" id="9_wf3cb"]

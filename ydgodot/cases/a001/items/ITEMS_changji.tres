@@ -8,7 +8,7 @@
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_wmhj.tres" id="4_mk207"]
 [ext_resource type="Resource" uid="uid://ckvygqg03irsx" path="res://cases/a001/items/ITEMS_cz.tres" id="4_mwhdx"]
 [ext_resource type="Script" uid="uid://cahtap1xp8427" path="res://core/defs/commands/UseItemCommandDef.gd" id="5_ug0ih"]
-[ext_resource type="Resource" uid="uid://brfoakxrlniyx" path="res://cases/a001/scenes/SCENES_cjag.tres" id="6_byu8k"]
+[ext_resource type="Resource" uid="uid://brfoakxrlniyx" path="res://cases/a001/items/ITEMS_cjag.tres" id="6_byu8k"]
 [ext_resource type="Script" uid="uid://ddv5xqm2n7vet" path="res://core/defs/PayloadDef.gd" id="7_mk207"]
 [ext_resource type="Resource" uid="uid://sqnr66ff64sv" path="res://cases/a001/items/ITEMS_htys.tres" id="8_stsye"]
 [ext_resource type="Script" uid="uid://b02w85llmhtcr" path="res://core/defs/ExcerptDef.gd" id="9_jfi71"]
@@ -48,7 +48,6 @@ script = ExtResource("3_d0j66")
 id = "ITEMS_changji"
 label = "唱机"
 desc = "唱机上的唱针不知所踪，一盘黑胶被安装在唱盘上。在唱机的底座上，有一个钥匙孔，如果有合适的钥匙，应该可以打开它。"
-can_be_picked = true
 commands = Array[ExtResource("1_txw30")]([SubResource("Resource_dlgj8"), SubResource("Resource_cac3u"), SubResource("Resource_ox8f7")])
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

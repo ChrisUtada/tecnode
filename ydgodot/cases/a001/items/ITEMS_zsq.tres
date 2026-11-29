@@ -43,7 +43,6 @@ script = ExtResource("5_x5bvh")
 id = "ITEMS_zsq"
 label = "注射器"
 desc = "一根注射器，针筒内有半管透明的不知名液体。"
-can_be_picked = true
 commands = Array[ExtResource("1_mbwo5")]([SubResource("Resource_8a7sn")])
 hidden_clue = SubResource("Resource_x5bvh")
 node_items = PackedStringArray()

@@ -71,9 +71,9 @@ func _initialize() -> void:
 	await process_frame
 	var cards3: Dictionary = _cards()
 	check("双击抽屉（choice）：两个抽屉场景都上画布",
-		cards3.has("loc:SCENES_choutiyi") and cards3.has("loc:SCENES_choutier"))
+		cards3.has("item:ITEMS_choutiyi") and cards3.has("item:ITEMS_choutier"))
 
-	scene.debug.dbg_activate("loc:SCENES_choutiyi")
+	scene.debug.dbg_activate("item:ITEMS_choutiyi")
 	await process_frame
 	check("展开左侧抽屉：手电筒出现", _cards().has("item:ITEM_shoudiantong"))
 	cards = _cards()
@@ -81,7 +81,7 @@ func _initialize() -> void:
 	# 1) 没点亮直接拖：发光门拦下
 	_drag(cards[TORCH], cards[SHADOW])
 	await process_frame
-	check("没点亮时拖过去：不推进到尸体", not scene.debug.dbg_state()["explored"].has("SCENES_body"))
+	check("没点亮时拖过去：不推进到尸体", not scene.debug.dbg_state()["explored"].has("ITEMS_body"))
 	check("拦下时给了提示（toast 可见）", scene.get_node("desk/toast").visible)
 	check("手电筒没被误点亮", scene.debug.dbg_state()["lit"].get("ITEM_shoudiantong", false) == false)
 
@@ -95,8 +95,8 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	var st: Dictionary = scene.debug.dbg_state()
-	check("点亮后拖过去：尸体场景已探索", st["explored"].has("SCENES_body"), str(st["explored"]))
-	check("尸体场景卡片已出现", _cards().has("loc:SCENES_body"))
+	check("点亮后拖过去：尸体场景已探索", st["explored"].has("ITEMS_body"), str(st["explored"]))
+	check("尸体场景卡片已出现", _cards().has("item:ITEMS_body"))
 	check("尸体的实体卡片已出现（绷带）", _cards().has("item:ITEMS_bd"))
 
 	# 再双击书桌 = 收起：它的孩子被藏起来
@@ -1032,7 +1032,7 @@ func _initialize() -> void:
 	# 14) G2 修复后，「门的后面」有命令产出通路，不再是「无文本入口」。
 	check("谓词：mdhm 未探索前", not (scene.debug.dbg_state()["explored"] as Array).has("SCENES_mdhm"))
 	check("谓词：枢纽花园（5 条入边）不算", not scene.graph.is_no_entry("loc:SCENES_garden"))
-	check("谓词：命令产出的 choutiyi 不算", not scene.graph.is_no_entry("loc:SCENES_choutiyi"))
+	check("谓词：命令产出的 choutiyi 不算", not scene.graph.is_no_entry("item:ITEMS_choutiyi"))
 	var md_key: String = scene.debug.dbg_ensure("loc", "SCENES_mdhm")
 	await process_frame
 	check("谓词：mdhm 有产出通路后不算无入口", not scene.graph.is_no_entry(md_key))
@@ -1201,7 +1201,7 @@ func _initialize() -> void:
 	#     A) 真拖到陆珩松：results.scene + results.items 长出卡片（「新」角标）；
 	#     B) 再注入一条直调数据层：断言 cond 边 / fresh / 主人右下 (60 + i*26) 这些数据级口径
 	var scene_pick := ""
-	for sid21 in ["SCENES_lhsdst", "SCENES_cjag"]:
+	for sid21 in ["SCENE_START", "SCENES_mdhm", "SCENES_0704", "SCENES_garden"]:
 		if not scene.graph.has("loc", sid21):
 			scene_pick = sid21
 			break
@@ -1243,7 +1243,7 @@ func _initialize() -> void:
 		and last_log.contains(String(scene.graph.node("char:CHARS_luhengs").label)), last_log)
 	# B) 数据层：再注入一条（换 trigger），直调数据层验证 fresh / cond / spawnItems 偏移公式
 	var scene_pick2 := ""
-	for sid21b in ["SCENES_lhsdst", "SCENES_cjag"]:
+	for sid21b in ["SCENE_START", "SCENES_mdhm", "SCENES_0704", "SCENES_garden"]:
 		if sid21b != scene_pick and not scene.graph.has("loc", sid21b):
 			scene_pick2 = sid21b
 			break

@@ -29,71 +29,6 @@
 	  ],
 	  "nodeClues": []
 	},
-	"SCENES_choutiyi": {
-	  "title": "左侧抽屉",
-	  "content": "书桌的左侧抽屉中放着一把手电筒和一本访客记录。",
-	  "desc": "抽屉中放着一把老式手电筒和一本访客记录。",
-	  "nodeItems": [
-		"ITEM_shoudiantong",
-        "ITEMS_fkjl"
-	  ],
-	  "nodeChars": [],
-	  "nodeLocs": [],
-	  "nodeClues": []
-	},
-	"SCENES_body": {
-	  "title": "尸体",
-	  "content": "黑影被手电筒照亮，出现在眼前的是一具吊死的尸体。\n死者修长的身体被绑带绷带紧紧缠绕着。头部只露出了紧闭的双眼。\n下腹部右侧流出的血液浸透了绷带。\n粗糙的绳索从屋顶垂下，绕过死者的脖颈，勒出了一条深深的血痕。\n尸体上散发而出的气味，并非腐臭，而是淡淡的湿青草气味。\n\n问问TEC\n返回 植物学家的花园",
-	  "canBePicked": true,
-	  "hiddenClue": {
-		"text": "死者身份：植物学家植物学家陆珩松",
-		"ids": [
-          "CLUES_V_luheng"
-		]
-	  },
-	  "desc": "一具被吊死的尸体，你上前仔细查看。",
-	  "nodeItems": [
-		"ITEMS_bd",
-		"ITEMS_xfbyc",
-		"ITEMS_ccss",
-        "ITEMS_xh"
-	  ],
-	  "nodeChars": [],
-	  "nodeLocs": [
-        "SCENES_garden"
-	  ],
-	  "nodeClues": []
-	},
-	"SCENES_cjag": {
-	  "title": "唱机暗格",
-	  "content": "暗格之中摆放着一张没有标签的黑胶和三张合影：虽然姿态各有不同，但照片中陆珩松与槿杉都身披白大褂，微笑着，手里捧着一盆植物，并肩站在书桌前。槿杉的脸色看起来不太好，白大褂的袖口处，隐隐能够看见绷带的样子。\n\n问问TEC\n返回植物学家的花园",
-	  "desc": "暗格之中摆放着一张没有标签的黑胶、一张合影。",
-	  "hiddenClue": {
-		"text": "",
-		"ids": []
-	  },
-	  "nodeItems": [
-		"ITEMS_wmhj",
-        "ITEMS_hy"
-	  ],
-	  "nodeChars": [],
-	  "nodeLocs": [
-        "SCENES_garden"
-	  ],
-	  "nodeClues": []
-	},
-	"SCENES_choutier": {
-	  "title": "右侧抽屉",
-	  "content": "书桌右侧抽屉里摆放着一把锋利的剪刀和一个精致的木盒。\n\n问问TEC",
-	  "desc": "右侧的抽屉里摆放着一把锋利的剪刀和一个精致的木盒。",
-	  "nodeItems": [
-		"ITEMS_jd",
-        "ITEMS_jzmh"
-	  ],
-	  "nodeChars": [],
-	  "nodeLocs": [],
-	  "nodeClues": []
-	},
 	"SCENES_garden": {
 	  "title": "植物学家的花园",
 	  "image": "images/test_garden_scene.svg",
@@ -109,23 +44,6 @@
 	  ],
 	  "nodeChars": [],
 	  "nodeLocs": [],
-	  "nodeClues": []
-	},
-	"SCENES_lhsdst": {
-	  "title": "陆珩松的尸体",
-	  "content": "绷带之下，尸体的状况惨不忍睹。死去的陆珩松披着白大褂，暴露在外的皮肤上布满溃烂和黑褐色的斑块，在毫无血色的皮肤上显得尤为刺眼。\n一张皱巴巴的纸斜插在衣服的左侧袋里，而在右侧口袋里藏着一枚唱针。\n\n问问TEC\n返回植物学家的花园",
-	  "desc": "绷带之下，陆珩松的尸体惨不忍睹。",
-	  "nodeItems": [
-		"ITEMS_zbbdz",
-        "ITEMS_cz"
-	  ],
-	  "nodeChars": [
-        "CHARS_luhengs"
-	  ],
-	  "nodeLocs": [
-		"SCENES_body",
-        "SCENES_garden"
-	  ],
 	  "nodeClues": []
 	},
 	"SCENES_mdhm": {
@@ -187,7 +105,6 @@
 	  "label": "访客记录",
 	  "desc": "记录了每日到访花园的客人。",
 	  "content": "6月2日 9：00 - 10：30 朱穗的清洁时间\n6月2日 15：07 - 18：13 傅柏老师来访\n………………\n………………\n………………\n6月15日 9：00 - 10：30 朱穗的清洁时间\n6月15日 17：03 傅柏老师来访\n………………\n………………\n7月4日",
-	  "canBePicked": true,
 	  "baggable": true,
 	  "nodeItems": [],
 	  "nodeChars": [
@@ -210,7 +127,6 @@
 		  "value": "昏黄的灯光照亮了书桌，桌上的手写笔记都和各色植物有关。"
 		}
 	  ],
-	  "canBePicked": false,
 	  "toggleLight": true,
 	  "litOnMessage": "被点亮了，暖黄的光晕在画布上散开",
 	  "litOffMessage": "熄灭了",
@@ -233,14 +149,14 @@
 			{
 			  "label": "打开左侧抽屉",
 			  "results": {
-				"scene": "SCENES_choutiyi"
+				"scene": "ITEMS_choutiyi"
 			  },
 			  "message": ""
 			},
 			{
 			  "label": "打开右侧抽屉",
 			  "results": {
-				"scene": "SCENES_choutier"
+				"scene": "ITEMS_choutier"
 			  },
 			  "message": ""
 			}
@@ -255,7 +171,6 @@
 	"ITEM_shoudiantong": {
 	  "label": "手电筒",
 	  "desc": "还能使用的手电筒。要先打开它，才能照出黑暗里的东西。",
-	  "canBePicked": true,
 	  "toggleLight": true,
 	  "needsLitToUse": true,
 	  "litOnMessage": "打开了，一束苍白的光柱在黑暗里切出一道口子",
@@ -276,7 +191,6 @@
 	"ITEM_something": {
 	  "label": "黑影",
 	  "desc": "摇摇晃晃，摇摇晃晃……打开手电筒照亮它，应该能看得更清楚。",
-	  "canBePicked": true,
 	  "commands": [
 		{
 		  "type": "useItem",
@@ -284,7 +198,7 @@
 		  "requiredItem": "ITEM_shoudiantong",
 		  "successMessage": "黑影被照亮了，一具吊死的尸体赫然出现……",
 		  "onSuccess": {
-			"scene": "SCENES_body"
+			"scene": "ITEMS_body"
 		  }
 		}
 	  ],
@@ -331,7 +245,6 @@
 	"ITEMS_zhiwu": {
 	  "label": "植物",
 	  "desc": "常见或不常见的植物被放置在不同的地方，有的被打翻在地，有的甚至已经被踩烂。它们被遗落在此地，自生自灭。",
-	  "canBePicked": false,
 	  "commands": [
 		{
 		  "type": "conditional",
@@ -437,11 +350,10 @@
 		  "requiredItem": "ITEMS_htys",
 		  "successMessage": "唱机隐藏的暗格被打开了。",
 		  "onSuccess": {
-			"scene": "SCENES_cjag"
+			"scene": "ITEMS_cjag"
 		  }
 		}
 	  ],
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -464,7 +376,6 @@
 	"ITEMS_jd": {
 	  "label": "剪刀",
 	  "desc": "一把锋利的剪刀。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -480,11 +391,10 @@
 		  "requiredItem": "ITEMS_jd",
 		  "successMessage": "剪刀一点点剪开缠绕整具尸体的绷带……",
 		  "onSuccess": {
-			"scene": "SCENES_lhsdst"
+			"scene": "ITEMS_lhsdst"
 		  }
 		}
 	  ],
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -493,7 +403,6 @@
 	"ITEMS_htys": {
 	  "label": "黄铜钥匙",
 	  "desc": "一把黄铜打造的钥匙。匙柄处刻着两个英文字母：JS。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -502,7 +411,6 @@
 	"ITEMS_wmhj": {
 	  "label": "没有标签的黑胶",
 	  "desc": "一张没有任何标签的黑胶唱片，安静地躺在唱机的暗格之中。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -535,7 +443,6 @@
 	"ITEMS_cz": {
 	  "label": "唱针",
 	  "desc": "安装上唱针，唱机就能播放黑胶唱片了。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -544,7 +451,6 @@
 	"ITEMS_ccss": {
 	  "label": "粗糙的绳索",
 	  "desc": "粗大的绳索边缘因摩擦产生了大量的毛刺，黑红的血液已经渗入绳索之中。",
-	  "canBePicked": true,
 	  "hiddenClue": {
 		"text": "毛刺硬得如同针一般，轻易就扎破了手指。鲜血很快就被吸收了。",
 		"ids": [
@@ -559,7 +465,6 @@
 	"ITEMS_jzmh": {
 	  "label": "精致的木盒",
 	  "desc": "带着精致花纹的木盒，需要密码才能打开。",
-	  "canBePicked": true,
 	  "commands": [
 		{
 		  "type": "password",
@@ -582,7 +487,6 @@
 	"ITEMS_zbbdz": {
 	  "label": "皱巴巴的纸",
 	  "desc": "纸上写着：伞形科独活属多年生草本，有明显的暗紫红色斑点和白色硬毛。叶片为巨大的深裂复叶，顶生大型白色伞形花序。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -616,7 +520,6 @@
 		  ]
 		}
 	  ],
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -641,7 +544,6 @@
           "CLUES_JS"
 		]
 	  },
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -650,7 +552,6 @@
 	"ITEMS_hy": {
 	  "label": "合影",
 	  "desc": "三张陆珩松与槿杉不同姿态的合影，其中一张在合影的右下角用小字写着：6月2日。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -673,7 +574,6 @@
 	"ITEMS_rxbs": {
 	  "label": "染血的美工刀",
 	  "desc": "一把染血的美工刀，与陆珩松身上的伤口匹配，看来是正是凶器。",
-	  "canBePicked": true,
 	  "hiddenClue": {
 		"text": "获得线索：染血的美工刀",
 		"ids": [
@@ -688,7 +588,6 @@
 	"ITEMS_yjh": {
 	  "label": "洋金花",
 	  "desc": "洋金花是茄科曼陀罗属一年生草本植物。",
-	  "canBePicked": true,
 	  "hiddenClue": {
 		"text": "获得线索：洋金花毒素",
 		"ids": [
@@ -726,7 +625,6 @@
 		  }
 		}
 	  ],
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -741,7 +639,6 @@
 	"ITEMS_dlh": {
 	  "label": "大丽花",
 	  "desc": "大丽花，菊科大丽花属植物。",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -750,7 +647,6 @@
 	"ITEMS_bah": {
 	  "label": "石蒜",
 	  "desc": "石蒜是石蒜科石蒜属的多年生草本植物",
-	  "canBePicked": true,
 	  "nodeItems": [],
 	  "nodeChars": [],
 	  "nodeLocs": [],
@@ -767,7 +663,6 @@
 	"ITEMS_a4paper": {
 	  "label": "A4大小的纸",
 	  "desc": "纸上写着：献祭捕获。",
-	  "canBePicked": true,
 	  "hiddenClue": {
 		"text": "获得线索：A4大小的纸",
 		"ids": [
@@ -801,7 +696,6 @@
 	"ITEM_sxbj": {
 	  "label": "手写笔记",
 	  "desc": "各式各样的手写植物笔记，堆满了书桌。纸页上密密麻麻写着植物的名字与习性；光线不足时，字迹便隐进昏暗里。",
-	  "canBePicked": false,
 	  "commands": [
 		{
 		  "type": "reveal",
@@ -864,6 +758,97 @@
           "DATA_V_huij"
 		]
 	  }
+	},
+	"ITEMS_choutiyi": {
+	  "id": "ITEMS_choutiyi",
+	  "label": "左侧抽屉",
+	  "desc": "抽屉中放着一把老式手电筒和一本访客记录。",
+	  "content": "书桌的左侧抽屉中放着一把手电筒和一本访客记录。",
+	  "baggable": false,
+	  "nodeItems": [
+		"ITEM_shoudiantong",
+        "ITEMS_fkjl"
+	  ],
+	  "nodeChars": [],
+	  "nodeLocs": [],
+	  "nodeClues": []
+	},
+	"ITEMS_choutier": {
+	  "id": "ITEMS_choutier",
+	  "label": "右侧抽屉",
+	  "desc": "右侧的抽屉里摆放着一把锋利的剪刀和一个精致的木盒。",
+	  "content": "书桌右侧抽屉里摆放着一把锋利的剪刀和一个精致的木盒。\n\n问问TEC",
+	  "baggable": false,
+	  "nodeItems": [
+		"ITEMS_jd",
+        "ITEMS_jzmh"
+	  ],
+	  "nodeChars": [],
+	  "nodeLocs": [],
+	  "nodeClues": []
+	},
+	"ITEMS_cjag": {
+	  "id": "ITEMS_cjag",
+	  "label": "唱机暗格",
+	  "desc": "暗格之中摆放着一张没有标签的黑胶、一张合影。",
+	  "content": "暗格之中摆放着一张没有标签的黑胶和三张合影：虽然姿态各有不同，但照片中陆珩松与槿杉都身披白大褂，微笑着，手里捧着一盆植物，并肩站在书桌前。槿杉的脸色看起来不太好，白大褂的袖口处，隐隐能够看见绷带的样子。\n\n问问TEC\n返回植物学家的花园",
+	  "baggable": false,
+	  "nodeItems": [
+		"ITEMS_wmhj",
+        "ITEMS_hy"
+	  ],
+	  "nodeChars": [],
+	  "nodeLocs": [
+        "SCENES_garden"
+	  ],
+	  "nodeClues": [],
+	  "hiddenClue": {
+		"text": "",
+		"ids": []
+	  }
+	},
+	"ITEMS_body": {
+	  "id": "ITEMS_body",
+	  "label": "尸体",
+	  "desc": "一具被吊死的尸体，你上前仔细查看。",
+	  "content": "黑影被手电筒照亮，出现在眼前的是一具吊死的尸体。\n死者修长的身体被绑带绷带紧紧缠绕着。头部只露出了紧闭的双眼。\n下腹部右侧流出的血液浸透了绷带。\n粗糙的绳索从屋顶垂下，绕过死者的脖颈，勒出了一条深深的血痕。\n尸体上散发而出的气味，并非腐臭，而是淡淡的湿青草气味。\n\n问问TEC\n返回 植物学家的花园",
+	  "baggable": false,
+	  "nodeItems": [
+		"ITEMS_bd",
+		"ITEMS_xfbyc",
+		"ITEMS_ccss",
+        "ITEMS_xh"
+	  ],
+	  "nodeChars": [],
+	  "nodeLocs": [
+        "SCENES_garden"
+	  ],
+	  "nodeClues": [],
+	  "hiddenClue": {
+		"text": "死者身份：植物学家植物学家陆珩松",
+		"ids": [
+          "CLUES_V_luheng"
+		]
+	  }
+	},
+	"ITEMS_lhsdst": {
+	  "id": "ITEMS_lhsdst",
+	  "label": "陆珩松的尸体",
+	  "desc": "绷带之下，陆珩松的尸体惨不忍睹。",
+	  "content": "绷带之下，尸体的状况惨不忍睹。死去的陆珩松披着白大褂，暴露在外的皮肤上布满溃烂和黑褐色的斑块，在毫无血色的皮肤上显得尤为刺眼。\n一张皱巴巴的纸斜插在衣服的左侧袋里，而在右侧口袋里藏着一枚唱针。\n\n问问TEC\n返回植物学家的花园",
+	  "baggable": false,
+	  "nodeItems": [
+		"ITEMS_zbbdz",
+        "ITEMS_cz"
+	  ],
+	  "nodeChars": [
+        "CHARS_luhengs"
+	  ],
+	  "nodeLocs": [
+		"ITEMS_body",
+        "SCENES_garden"
+	  ],
+	  "nodeClues": []
 	}
   },
   "chars": {
@@ -908,7 +893,7 @@
 	  "role": "植物学家",
 	  "fate": "死亡 · 吊颈",
 	  "relation": "本案死者",
-	  "debut": "SCENES_lhsdst",
+	  "debut": "ITEMS_lhsdst",
 	  "name": "陆珩松",
 	  "desc": "年轻有为的植物学家。",
 	  "talkQueue": [
@@ -1003,7 +988,7 @@
 			"text": "“我能让所有人都活下来。”"
 		  }
 		],
-		"SCENES_lhsdst": [
+		"ITEMS_lhsdst": [
 		  {
 			"text": "死去的人没有回应……"
 		  }
@@ -1021,7 +1006,7 @@
 		  "label": "听他说",
 		  "value": "",
 		  "clues": [
-			"EVID_CI_lhs_word"
+            "EVID_CI_lhs_word"
 		  ]
 		}
 	  ],
@@ -1186,7 +1171,7 @@
 	  ],
 	  "reactions": {},
 	  "sceneTalks": {
-		"SCENES_body": [
+		"ITEMS_body": [
 		  {
 			"text": "绷带是可以用剪刀剪开的。"
 		  },
@@ -1199,7 +1184,7 @@
 			"text": "黑影，你应该已经知道是什么了。找一件能照明的东西，把它拖到黑影上，看清楚它。"
 		  }
 		],
-		"SCENES_choutier": [
+		"ITEMS_choutier": [
 		  {
 			"text": "把木盒拖给我看看。"
 		  }
@@ -1252,7 +1237,7 @@
 			"text": "陆珩松最终是因为上吊而死，还是因为失血过多死亡，需要进一步鉴定。"
 		  }
 		],
-		"SCENES_cjag": [
+		"ITEMS_cjag": [
 		  {
 			"text": "把这张合影拖给我，我有一些想法。"
 		  },
@@ -1260,7 +1245,7 @@
 			"text": "黑胶可以放入唱机中播放，或许有新的发现。"
 		  }
 		],
-		"SCENES_lhsdst": [
+		"ITEMS_lhsdst": [
 		  {
 			"text": "找到唱针了！还有一张奇怪的纸。"
 		  }

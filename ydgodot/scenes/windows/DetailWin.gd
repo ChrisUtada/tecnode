@@ -225,22 +225,19 @@ func _intro_text(n: NodeState, kind: String) -> String:
 	return _non_empty(body, "（无描述）")
 
 
+## 状态行只承载「玩家操作会改变的属性」：点亮 / 装上 / 折叠 / 探索。
+## 静态的身份说明与操作引导（原料 / 证言用法 / 双击提示 / 先点亮…）一律不写 ——
+## 卡面视觉已编码状态，引导写在正文或由玩家自己试，Web 侧同样没有这类提示。
 func _status_text(n: NodeState, kind: String) -> String:
-	if kind == "loc" and _graph.is_no_entry(_key):
-		return "暂未发现入口 · 先探索其他地点"
 	if _graph.is_container_node(_key):
-		## 折叠要单独报：卡面副标删掉之后，「收起来了」只剩画布上「白纸 + 虚线框」
-		## 这一个很轻的形态线索（未探索是「纸色 + 虚线」），详情窗得把话说清楚。
 		## 容器物品（书桌 / 垃圾桶 / 访客记录）从「场景」改成「物」后不再用「已探索」口径：
 		## 它只是可打开的东西，不是走过的地点；只在折叠时报「已折叠」。
 		if kind == "item":
-			var base := "已折叠 · 双击可展开" if _graph.is_collapsed(n.id) else ""
-			if _case.item_used_in_recipe(n.id):
-				base += " · 可用作证据原料" if base != "" else "可用作证据原料"
-			return base
-		var base := "已折叠 · 双击可展开" if _graph.is_collapsed(n.id) \
-			else ("已探索" if _graph.explored.has(n.id) else "未探索")
-		return base
+			return "已折叠" if _graph.is_collapsed(n.id) else ""
+		## 场景容器：已折叠 / 已探索 / 未探索。
+		if _graph.is_collapsed(n.id):
+			return "已折叠"
+		return "已探索" if _graph.explored.has(n.id) else "未探索"
 	## 人物 / 旧 clue 分支不列状态：
 	## 「可对话 / 已聊完」是进度提示不是状态，而且双击词卡人物已改为命令产出、不再说话；
 	## 名册另有进度，详情窗重复。证落地即捕获，「已捕获 / 未捕获」恒为真，也是废话。
@@ -250,10 +247,10 @@ func _status_text(n: NodeState, kind: String) -> String:
 		var ev := _case.evidence_of(n.id)
 		if ev == null:
 			return ""
+		## 只标感官类别（听觉证据 / 视觉证据 …）：它是证的固有身份，推演五感要用。
+		## 词不再写「与物合成证」这类用法引导，怎么拿到的是 `source_text` 的事。
 		if String(ev.tier) == "ci":
-			return "词 · 证言（与物合成证）"
-		## 只标感官类别（听觉证据 / 视觉证据 …）。怎么拿到的是 `source_text` 的事，
-		## 这里不再显示 origin —— 「证 · 听觉 · 组合所得」难读，且来源说明已有专门位置。
+			return ""
 		return String(MatrixState.SENSE_NAMES.get(ev.sense, ev.sense)) + "证据"
 	if kind != "item":
 		return ""
@@ -263,8 +260,6 @@ func _status_text(n: NodeState, kind: String) -> String:
 	var st: Array = []
 	if it.toggle_light:
 		st.append("已点亮" if n.lit else "未点亮")
-		if it.needs_lit_to_use:
-			st.append("可照亮黑暗里的东西" if n.lit else "先点亮它，才能照亮黑暗里的东西")
 	var fitted: Array = []
 	for k in _installed(n).keys():
 		fitted.append(_case.label_of("item", String(k)))
@@ -286,8 +281,6 @@ func _status_text(n: NodeState, kind: String) -> String:
 		for rid in need:
 			names.append(_case.label_of("item", String(rid)))
 		st.append("待装上 " + "、".join(names))
-	if _case.item_used_in_recipe(n.id):
-		st.append("可用作证据原料")
 	return " · ".join(st)
 
 
@@ -298,7 +291,7 @@ func _mem_narr(id: String, kind: String) -> String:
 		if mem == null:
 			continue
 		var hit := (kind == "char" and mem.who != null and mem.who.id == id) \
-			or (GraphState.is_scene_kind(kind) and mem.where != null and mem.where.id == id)
+			or (GraphState.is_scene_kind(kind) and mem.where != null and CaseLoader.ref_id(mem.where) == id)
 		if not hit:
 			continue
 		var lines: Array = []

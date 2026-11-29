@@ -1,6 +1,8 @@
-[gd_resource type="Resource" script_class="ItemDef" format=3]
+[gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://drp0hq8j14xd7"]
 
 [ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="1_itemdef"]
+[ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="1_l7eg4"]
+[ext_resource type="Script" uid="uid://b02w85llmhtcr" path="res://core/defs/ExcerptDef.gd" id="2_ehjii"]
 
 [resource]
 script = ExtResource("1_itemdef")
@@ -17,8 +19,6 @@ content = "6月2日 9：00 - 10：30 朱穗的清洁时间
 ………………
 ………………
 7月4日"
-can_be_picked = true
-baggable = true
 node_items = PackedStringArray()
 node_chars = PackedStringArray("CHARS_zs", "NPC_FB")
 node_locs = PackedStringArray("SCENES_0602", "SCENES_0704")

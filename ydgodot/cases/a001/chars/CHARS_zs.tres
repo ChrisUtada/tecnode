@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_qsan.tres" id="5_nkmer"]
 [ext_resource type="Resource" uid="uid://dimlo8yu2en8i" path="res://cases/a001/scenes/SCENES_0704.tres" id="6_xaiox"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="7_ancoo"]
+[ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="7_p84eg"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_zs.tres" id="8_iknas"]
 [ext_resource type="Script" uid="uid://db18133kvvrw1" path="res://core/defs/EvidenceFieldDef.gd" id="8_ns45w"]
 [ext_resource type="Script" uid="uid://cti0guintk12h" path="res://core/defs/HiddenClueDef.gd" id="9_viu4f"]

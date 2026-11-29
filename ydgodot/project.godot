@@ -8,18 +8,16 @@
 
 config_version=5
 
-[debug]
-
-gdscript/warnings/unused_parameter=1
-gdscript/warnings/shadowed_variable=1
-gdscript/warnings/unsafe_property_access=1
-
 [application]
 
 config/name="T.E.C-OS"
 config/description="节点图侦探游戏 · Godot 移植（P0 垂直切片）"
 run/main_scene="res://scenes/Desktop.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[debug]
+
+gdscript/warnings/unsafe_property_access=1
 
 [display]
 

@@ -44,7 +44,7 @@ func _test_data(c: CaseLoader) -> void:
 	check("7/4 两段回忆", c.memories_for("SCENES_0704").size() == 2, str(c.memories_for("SCENES_0704").size()))
 	var m := c.memory_for("SCENES_0602", "CHARS_zs", "SCENES_garden")
 	check("when × who × where 命中", m != null and m.id == "MEM_0602_zs", m.id if m != null else "null")
-	check("地点不对不命中", c.memory_for("SCENES_0602", "CHARS_zs", "SCENES_body") == null)
+	check("地点不对不命中", c.memory_for("SCENES_0602", "CHARS_zs", "ITEMS_body") == null)
 	check("时刻不对不命中", c.memory_for("SCENES_0704", "CHARS_zs", "SCENES_garden") != null
 		and c.memory_for("SCENES_0602", "CHARS_zs", "SCENES_garden").id != c.memory_for("SCENES_0704", "CHARS_zs", "SCENES_garden").id)
 	check("回忆地点 = 花园", c.mem_place_of("SCENES_0602") != null and c.mem_place_of("SCENES_0602").id == "SCENES_garden")
@@ -127,13 +127,13 @@ func _test_visibility(c: CaseLoader) -> void:
 func _test_debut(c: CaseLoader) -> void:
 	var g := GraphState.new(c)
 	check("朱穗 debut = 7/4", g.char_debut("CHARS_zs") == "SCENES_0704")
-	check("陆珩松 debut = 尸体房", g.char_debut("CHARS_luhengs") == "SCENES_lhsdst")
+	check("陆珩松 debut = 尸体房", g.char_debut("CHARS_luhengs") == "ITEMS_lhsdst")
 	check("TEC 无 debut ⇒ 常驻", g.char_debut("CHARS_TEC") == "" and g.char_debuted("CHARS_TEC"))
 	check("朱穗未登场", not g.char_debuted("CHARS_zs"))
 
-	g.reveal_scene("SCENES_lhsdst")
+	g.reveal_container("item", "ITEMS_lhsdst")
 	check("展开尸体房 ⇒ 陆珩松登场", g.char_debuted("CHARS_luhengs"))
-	check("陆珩松现在档登场点 = 尸体房", g.char_now_scene("CHARS_luhengs") == "SCENES_lhsdst")
+	check("陆珩松现在档登场点 = 尸体房", g.char_now_scene("CHARS_luhengs") == "ITEMS_lhsdst")
 	check("现在档：陆珩松可见", g.visible_node(g.node(g.key_of("char", "CHARS_luhengs"))))
 	check("现在档：槿杉没有登场点", g.char_now_scene("CHARS_JS") == "" and not g.visible_node(g.node(g.key_of("char", "CHARS_JS"))))
 
@@ -164,6 +164,10 @@ func _test_spawn(c: CaseLoader) -> void:
 	check("陆珩松（debut 尸体房）不提前上画布", not g.has("char", "CHARS_luhengs"))
 	check("傅柏 / 槿杉 debut 置位", g.char_debuted("NPC_FB") and g.char_debuted("CHARS_JS"))
 	check("新人物带「新」角标", g.has_unread("char:NPC_FB") and g.has_unread("char:CHARS_JS"))
+	## 名册「新」角标：真正遇到也置位，与画布卡角标分开记（纸面提及的人没有画布卡）。
+	check("真正遇到的人进名册带新", g.person_is_unread("NPC_FB") and g.person_is_unread("CHARS_JS"))
+	g.mark_person_seen("NPC_FB")
+	check("查看过名册清角标", not g.person_is_unread("NPC_FB") and g.person_is_unread("CHARS_JS"))
 	check("人物挂 entity 边到花园",
 		g.has_edge("loc:SCENES_garden", "char:NPC_FB", "entity") and g.has_edge("loc:SCENES_garden", "char:CHARS_JS", "entity"))
 	check("重复进入不再带人", g.spawn_mem_cast("SCENES_0602") == 0)
@@ -186,12 +190,16 @@ func _test_save(c: CaseLoader) -> void:
 	g.time = "SCENES_0602"
 	g.card_seen["SCENES_0602"] = true
 	g.clear_fresh("char:NPC_FB")
+	g.mark_person_seen("NPC_FB")  # 模拟已查看过档案卡，验证快照只带未读的那位
 
 	var ss := SaveSystem.new(g, "A001", TEMP_SAVE)
 	var snap := ss.snapshot()
 	check("快照带当前时刻", String(snap["time"]) == "SCENES_0602")
 	check("快照带卡已读", bool((snap["cardSeen"] as Dictionary).get("SCENES_0602", false)))
 	check("快照带登场位", bool((snap["debuted"] as Dictionary).get("NPC_FB", false)))
+	check("快照带名册新角标", bool((snap["personUnread"] as Dictionary).get("CHARS_JS", false))
+		and not bool((snap["personUnread"] as Dictionary).get("NPC_FB", false)), str(snap.get("personUnread")))
+	check("快照带人物图标新角标", bool(snap.get("personBadgeNew", false)))
 	check("快照带时间节点 kind",
 		String((snap["nodes"] as Dictionary)["time:SCENES_0602"]["kind"]) == "time")
 
@@ -203,6 +211,8 @@ func _test_save(c: CaseLoader) -> void:
 	check("恢复登场位", g2.debuted.has("NPC_FB"))
 	check("恢复时间节点 kind", String(g2.node("time:SCENES_0602").kind) == "time")
 	check("恢复「新」角标状态", g2.has_unread("char:CHARS_JS") and not g2.has_unread("char:NPC_FB"))
+	check("恢复名册新角标", g2.person_is_unread("CHARS_JS") and not g2.person_is_unread("NPC_FB"))
+	check("恢复人物图标新角标", g2.person_badge_new)
 	check("恢复后时刻可见性可算", g2.visible_node(g2.node("loc:SCENES_garden")))
 
 

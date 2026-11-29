@@ -6,8 +6,8 @@ func _initialize() -> void:
 	print("=== P0 垂直切片回归 ===")
 	var c := CaseLoader.new()
 	check("装载案件数据", c.load_case(), c.load_error)
-	check("案件有 10 个场景 / 36 件物品 / 28 条证据",
-		c.scenes.size() == 10 and c.items.size() == 36 and c.evidences.size() == 28,
+	check("案件有 5 个场景 / 41 件物品 / 28 条证据",
+		c.scenes.size() == 5 and c.items.size() == 41 and c.evidences.size() == 28,
 		"%d/%d/%d" % [c.scenes.size(), c.items.size(), c.evidences.size()])
 	var dirty := c.validate_text_clean()
 	check("§7-3 正文无退役标签（装载校验可用）", dirty.is_empty(), str(dirty.slice(0, 5)))
@@ -42,7 +42,7 @@ func _initialize() -> void:
 
 	var blocked := comb.use_item("item:ITEM_shoudiantong", "item:ITEM_something")
 	check("没点亮：组合被发光门拦下", bool(blocked.get("blocked", false)))
-	check("被拦下时没有推进到尸体场景", not g.explored.has("SCENES_body"))
+	check("被拦下时没有推进到尸体场景", not g.explored.has("ITEMS_body"))
 
 	var lit := comb.toggle_light("item:ITEM_shoudiantong")
 	check("双击手电筒：点亮", bool(lit.get("lit", false)))
@@ -51,13 +51,13 @@ func _initialize() -> void:
 	var ok := comb.use_item("item:ITEM_shoudiantong", "item:ITEM_something")
 	check("点亮后：组合成功", bool(ok.get("ok", false)), str(ok))
 	check("成功语与数据一致", String(ok.get("message", "")).begins_with("黑影被照亮了"))
-	check("onSuccess 带出尸体场景", String(ok.get("next_scene", "")) == "SCENES_body")
-	check("尸体场景已探索", g.explored.has("SCENES_body"))
-	check("尸体场景节点已建", g.has("loc", "SCENES_body"))
+	check("onSuccess 带出尸体场景", String(ok.get("next_scene", "")) == "ITEMS_body")
+	check("尸体场景已探索", g.explored.has("ITEMS_body"))
+	check("尸体场景节点已建", g.has("item", "ITEMS_body"))
 	check("尸体场景的实体已长出（绷带）", g.has("item", "ITEMS_bd"))
 
 	var again := comb.use_item("item:ITEM_shoudiantong", "item:ITEM_something")
 	check("重复照亮仍返回成功（幂等，不重复建节点）", bool(again.get("ok", false)))
-	check("尸体场景没有被建两遍", g.nodes.keys().count("loc:SCENES_body") == 1)
+	check("尸体场景没有被建两遍", g.nodes.keys().count("item:ITEMS_body") == 1)
 
 	_finish()

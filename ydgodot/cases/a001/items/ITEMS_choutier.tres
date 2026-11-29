@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://cgbsifejf3c0i"]
+
+[ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="1_itemdef"]
+
+[resource]
+script = ExtResource("1_itemdef")
+id = "ITEMS_choutier"
+label = "右侧抽屉"
+content = "书桌右侧抽屉里摆放着一把锋利的剪刀和一个精致的木盒。\n\n问问TEC"
+desc = "右侧的抽屉里摆放着一把锋利的剪刀和一个精致的木盒。"
+baggable = false
+node_items = PackedStringArray("ITEMS_jd", "ITEMS_jzmh")
+node_chars = PackedStringArray()
+node_locs = PackedStringArray()
+node_clues = PackedStringArray()

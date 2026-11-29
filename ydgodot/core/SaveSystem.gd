@@ -71,6 +71,8 @@ func snapshot() -> Dictionary:
 		"cardSeen": graph.card_seen.duplicate(true),
 		"debuted": graph.debuted.duplicate(true),
 		"mentioned": graph.mentioned.duplicate(true),
+		"personUnread": graph.person_unread.duplicate(true),
+		"personBadgeNew": graph.person_badge_new,
 		"matrix": _matrix_copy(),
 		"endings": graph.endings.keys(),
 		"garden": graph.garden.duplicate(true),
@@ -140,6 +142,8 @@ func _reset_graph() -> void:
 	graph.card_seen.clear()
 	graph.debuted.clear()
 	graph.mentioned.clear()
+	graph.person_unread.clear()
+	graph.person_badge_new = false
 
 
 func _knowledge_now() -> Dictionary:
@@ -150,6 +154,8 @@ func _knowledge_now() -> Dictionary:
 		"card_seen": graph.card_seen.duplicate(true),
 		"debuted": graph.debuted.duplicate(true),
 		"mentioned": graph.mentioned.duplicate(true),
+		"person_unread": graph.person_unread.duplicate(true),
+		"person_badge_new": graph.person_badge_new,
 		"unread": unread,
 		"confirmed": graph.confirmed_fields.duplicate(true),
 	}
@@ -223,6 +229,11 @@ func _restore_flags(s: Dictionary) -> void:
 	if mentioned_in is Dictionary:
 		for key in (mentioned_in as Dictionary).keys():
 			graph.mentioned[String(key)] = String((mentioned_in as Dictionary)[key])
+	var unread_people = s.get("personUnread", {})
+	if unread_people is Dictionary:
+		for key in (unread_people as Dictionary).keys():
+			graph.person_unread[String(key)] = bool((unread_people as Dictionary)[key])
+	graph.person_badge_new = bool(s.get("personBadgeNew", false))
 
 
 func _restore_garden(s: Dictionary) -> void:
@@ -280,6 +291,10 @@ func _merge_knowledge(knowledge: Dictionary) -> void:
 	for key in mentioned.keys():
 		if not graph.mentioned.has(String(key)):
 			graph.mentioned[String(key)] = String(mentioned[key])
+	var person_unread: Dictionary = knowledge.get("person_unread", {})
+	for key in person_unread.keys():
+		graph.person_unread[String(key)] = bool(person_unread[key])
+	graph.person_badge_new = bool(knowledge.get("person_badge_new", false))
 	var unread: Dictionary = knowledge.get("unread", {})
 	for key in unread.keys():
 		if graph.nodes.has(key):

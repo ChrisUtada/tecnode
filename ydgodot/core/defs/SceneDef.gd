@@ -15,7 +15,6 @@ extends Resource
 @export_multiline var content: String = ""
 @export_multiline var desc: String = ""
 @export var image: String = ""
-@export var can_be_picked: bool = false
 ## TEC 分析该场景时产出的证（字段名保留 hidden_clue，内容已收敛为证）。
 @export var hidden_clue: HiddenClueDef = null
 ## 双击可先跑的命令（Web `SCENES[id].commands`，a001 里 0/11 用到；为未来案件铺路）。
@@ -34,5 +33,5 @@ extends Resource
 @export_group("画布节点")
 @export var node_items: PackedStringArray = PackedStringArray()   # 物品 id，如 ITEMS_zhiwu
 @export var node_chars: PackedStringArray = PackedStringArray()   # 人物 id，如 CHARS_zs / NPC_FB
-@export var node_locs: PackedStringArray = PackedStringArray()    # 地点 id，如 SCENES_body
+@export var node_locs: PackedStringArray = PackedStringArray()    # 地点 id，如 SCENES_garden
 @export var node_clues: PackedStringArray = PackedStringArray()   # 线索 id，如 CLUES_fb

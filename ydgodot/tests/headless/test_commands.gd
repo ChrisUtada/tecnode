@@ -51,11 +51,11 @@ func _test_choice() -> void:
 	var res := cs.execute(g.key_of("item", "ITEM_chouti"), cmd)
 	check("choice 执行成功", bool(res.get("ok", false)))
 	check("两个抽屉场景都上了画布",
-		g.has("loc", "SCENES_choutiyi") and g.has("loc", "SCENES_choutier"))
+		g.has("item", "ITEMS_choutiyi") and g.has("item", "ITEMS_choutier"))
 	check("选项连的是 cond 边",
-		g.has_edge("item:ITEM_chouti", "loc:SCENES_choutiyi", "cond")
-		and g.has_edge("item:ITEM_chouti", "loc:SCENES_choutier", "cond"))
-	g.reveal_scene("SCENES_choutiyi")
+		g.has_edge("item:ITEM_chouti", "item:ITEMS_choutiyi", "cond")
+		and g.has_edge("item:ITEM_chouti", "item:ITEMS_choutier", "cond"))
+	g.reveal_container("item", "ITEMS_choutiyi")
 	check("左侧抽屉里有手电筒", g.has("item", "ITEM_shoudiantong"))
 
 
@@ -142,7 +142,7 @@ func _test_installs_requires() -> void:
 	g.add_node("item", "ITEMS_wmhj")
 	var early := cs.execute(g.key_of("item", "ITEMS_changji"), play_cmd)
 	check("没装唱针就放黑胶：被拦下", bool(early.get("blocked", false)))
-	check("拦下时不推进到唱机场景", not g.explored.has("SCENES_cjag"))
+	check("拦下时不推进到唱机场景", not g.explored.has("ITEMS_cjag"))
 
 	var put := cs.execute(g.key_of("item", "ITEMS_changji"), install_cmd)
 	check("装上唱针", bool(put.get("ok", false)))
@@ -171,10 +171,10 @@ func _test_installs_requires() -> void:
 	g.add_node("item", "ITEMS_htys")
 	check("唱机有「用钥匙」的命令", key_cmd != null)
 	if key_cmd != null:
-		check("onSuccess.payload 揭示场景（唱机）", not g.explored.has("SCENES_cjag"))
+		check("onSuccess.payload 揭示场景（唱机）", not g.explored.has("ITEMS_cjag"))
 		var opened := cs.execute(g.key_of("item", "ITEMS_changji"), key_cmd)
 		check("用钥匙后揭示唱机场景",
-			bool(opened.get("ok", false)) and g.explored.has("SCENES_cjag"))
+			bool(opened.get("ok", false)) and g.explored.has("ITEMS_cjag"))
 
 
 # ── 7. 折叠 / 收纳 ──────────────────────────────────────────────────────
@@ -207,5 +207,5 @@ func _test_use_item_via_combo() -> void:
 	g.node("item:ITEM_shoudiantong").lit = true
 	var ok := comb.use_item("item:ITEM_shoudiantong", "item:ITEM_something")
 	check("点亮后拖过去：成功并带出尸体场景",
-		bool(ok.get("ok", false)) and String(ok.get("next_scene", "")) == "SCENES_body")
+		bool(ok.get("ok", false)) and String(ok.get("next_scene", "")) == "ITEMS_body")
 	check("组合结果里带 matched 标记（组合链路认出命中）", bool(ok.get("matched", false)))

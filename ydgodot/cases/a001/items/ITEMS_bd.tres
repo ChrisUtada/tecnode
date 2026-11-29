@@ -3,9 +3,9 @@
 [ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="1_lwtxe"]
 [ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="2_hj8va"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="2_wcoio"]
-[ext_resource type="Resource" uid="uid://bqbukqaih7dwv" path="res://cases/a001/scenes/SCENES_lhsdst.tres" id="3_wcoio"]
+[ext_resource type="Resource" uid="uid://bqbukqaih7dwv" path="res://cases/a001/items/ITEMS_lhsdst.tres" id="3_wcoio"]
 [ext_resource type="Script" uid="uid://ddv5xqm2n7vet" path="res://core/defs/PayloadDef.gd" id="4_kutnv"]
-[ext_resource type="Resource" path="res://cases/a001/items/ITEMS_jd.tres" id="5_4uk73"]
+[ext_resource type="Resource" uid="uid://cu4jf7iequauq" path="res://cases/a001/items/ITEMS_jd.tres" id="5_4uk73"]
 [ext_resource type="Script" uid="uid://cahtap1xp8427" path="res://core/defs/commands/UseItemCommandDef.gd" id="6_algu5"]
 [ext_resource type="Script" uid="uid://b02w85llmhtcr" path="res://core/defs/ExcerptDef.gd" id="7_anbsb"]
 
@@ -25,7 +25,6 @@ script = ExtResource("2_hj8va")
 id = "ITEMS_bd"
 label = "绷带"
 desc = "缠绕住尸体的绷带。如果用剪刀就可以把它剪开。"
-can_be_picked = true
 commands = Array[ExtResource("1_lwtxe")]([SubResource("Resource_fg5o8")])
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

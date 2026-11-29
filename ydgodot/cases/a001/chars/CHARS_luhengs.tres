@@ -7,10 +7,11 @@
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_xds.tres" id="5_mqpma"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_mc.tres" id="6_1vni2"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_CBKW.tres" id="7_8r3wl"]
-[ext_resource type="Resource" uid="uid://bqbukqaih7dwv" path="res://cases/a001/scenes/SCENES_lhsdst.tres" id="8_wpj6j"]
+[ext_resource type="Resource" uid="uid://bqbukqaih7dwv" path="res://cases/a001/items/ITEMS_lhsdst.tres" id="8_wpj6j"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="9_g456c"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/CLUES_V_luheng.tres" id="10_vy76l"]
 [ext_resource type="Script" uid="uid://cti0guintk12h" path="res://core/defs/HiddenClueDef.gd" id="11_8i13g"]
+[ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="11_8r3wl"]
 [ext_resource type="Resource" uid="uid://otlycwb8c1in" path="res://cases/a001/items/ITEMS_changji.tres" id="12_k2gqk"]
 [ext_resource type="Resource" uid="uid://cmlvf43ql05ua" path="res://cases/a001/items/ITEMS_jzmh.tres" id="13_v15wi"]
 [ext_resource type="Resource" uid="uid://crnlgxj1r3vmn" path="res://cases/a001/items/ITEMS_hy.tres" id="14_vfbl1"]
@@ -61,6 +62,11 @@ trigger_id = "CLUES_CBKW"
 clue = ExtResource("7_8r3wl")
 text = "包含呋喃香豆素的植物尝起来并没有什么特殊的气味，和普通的草本植物并无二致"
 
+[sub_resource type="Resource" id="Resource_cmd_lhs_word"]
+script = ExtResource("cmd_text")
+label = "听他说"
+clues = Array[ExtResource("9_g456c")]([ExtResource("tw_lhs")])
+
 [sub_resource type="Resource" id="Resource_xexkm"]
 script = ExtResource("11_8i13g")
 text = "死者身份：植物学家陆珩松"
@@ -104,12 +110,6 @@ lines = Array[String](["“这次一定能行了。”", "“只要将抑制剂�
 script = ExtResource("16_rauka")
 scene = ExtResource("8_wpj6j")
 lines = Array[String](["死去的人没有回应……"])
-
-[sub_resource type="Resource" id="Resource_cmd_lhs_word"]
-script = ExtResource("cmd_text")
-clues = Array[ExtResource("9_g456c")]([ExtResource("tw_lhs")])
-value = ""
-label = "听他说"
 
 [resource]
 script = ExtResource("19_1el3v")

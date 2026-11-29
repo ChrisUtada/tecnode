@@ -226,7 +226,7 @@ func _memory_lines(tid: String) -> Array:
 		if ch == null:
 			continue
 		for st in ch.scene_talks:
-			if st == null or st.scene == null or st.scene.id != tid:
+			if st == null or st.scene == null or CaseLoader.ref_id(st.scene) != tid:
 				continue
 			for raw in st.lines:
 				var talk_line := String(raw).strip_edges()
@@ -548,7 +548,7 @@ func _on_memory_playback_completed(id: String) -> void:
 			continue
 		var from_key := desk.graph.key_of("char", m.who.id) if m.who != null else ""
 		if from_key != "" and not desk.graph.nodes.has(from_key):
-			from_key = desk.graph.scene_key(m.where.id) if m.where != null else ""
+			from_key = desk.graph.scene_key(CaseLoader.ref_id(m.where)) if m.where != null else ""
 		var before := desk._save.snapshot()
 		if not _grant_evidences(m.drops_evidence, from_key).is_empty():
 			desk.session._commit(before)

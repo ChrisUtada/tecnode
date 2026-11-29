@@ -17,7 +17,6 @@ script = ExtResource("6_5vyvx")
 id = "ITEMS_a4paper"
 label = "A4大小的纸"
 desc = "纸上写着：献祭捕获。"
-can_be_picked = true
 hidden_clue = SubResource("Resource_l60as")
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://b23txrp1nong0" path="res://core/defs/commands/CommandDef.gd" id="1_d18f0"]
 [ext_resource type="Script" uid="uid://bfyp6gjma7kwr" path="res://core/defs/ItemDef.gd" id="2_7ka10"]
 [ext_resource type="Script" uid="uid://b6tymna6bl0ci" path="res://core/defs/EvidenceDef.gd" id="2_wsvhv"]
-[ext_resource type="Resource" uid="uid://choqbh6t88oog" path="res://cases/a001/scenes/SCENES_body.tres" id="3_wsvhv"]
+[ext_resource type="Resource" uid="uid://choqbh6t88oog" path="res://cases/a001/items/ITEMS_body.tres" id="3_wsvhv"]
 [ext_resource type="Script" uid="uid://ddv5xqm2n7vet" path="res://core/defs/PayloadDef.gd" id="4_tger0"]
 [ext_resource type="Resource" uid="uid://cdmo7osahg4ou" path="res://cases/a001/items/ITEM_shoudiantong.tres" id="5_w0hfk"]
 [ext_resource type="Script" uid="uid://cahtap1xp8427" path="res://core/defs/commands/UseItemCommandDef.gd" id="6_5hixq"]
@@ -25,7 +25,6 @@ script = ExtResource("2_7ka10")
 id = "ITEM_something"
 label = "黑影"
 desc = "摇摇晃晃，摇摇晃晃……打开手电筒照亮它，应该能看得更清楚。"
-can_be_picked = true
 commands = Array[ExtResource("1_d18f0")]([SubResource("Resource_v7kmp")])
 node_items = PackedStringArray()
 node_chars = PackedStringArray()

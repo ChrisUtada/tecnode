@@ -32,7 +32,7 @@ func _initialize() -> void:
 	await process_frame
 	scene.debug.dbg_activate("item:ITEM_chouti")
 	await process_frame
-	scene.debug.dbg_activate("loc:SCENES_choutiyi")
+	scene.debug.dbg_activate("item:ITEMS_choutiyi")
 	await process_frame
 	await create_timer(0.5).timeout
 

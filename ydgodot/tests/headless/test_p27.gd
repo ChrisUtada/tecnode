@@ -113,12 +113,12 @@ func _initialize() -> void:
 		check("熄灭：光晕收起", torch._glow == null or not torch._glow.visible)
 
 	# ── C4：场景通路（数据层）─────────────────────────────────────
-	# 数据里的真实通路：书桌正文「返回 [loc:SCENES_garden]」、尸体正文「返回 [loc:SCENES_garden]」。
-	# 无通路的样本：0602（nodeLocs 空）⇄ 尸体（只有 [loc:SCENES_garden]）。
+	# 数据里的真实通路：起始场景 / 书桌正文列着「返回 [loc:SCENES_garden]」。
+	# 无通路的样本：0602（nodeLocs 空）⇄ 门的后面（nodeLocs 空）。
 	# ⚠ 0602 是**时间类场景**，节点 key 是 `time:SCENES_0602` —— 用 dbg_ensure 的返回值，别手写前缀。
-	# ⚠ 访客记录已改为容器物品 ITEMS_fkjl，不再是场景通路的一环。
+	# ⚠ 访客记录 / 抽屉 / 暗格 / 尸体已改容器物品，不再是场景通路的一环。
 	var k0602: String = scene.debug.dbg_ensure("loc", "SCENES_0602")
-	var kbody: String = scene.debug.dbg_ensure("loc", "SCENES_body")
+	var kmdhm: String = scene.debug.dbg_ensure("loc", "SCENES_mdhm")
 	var kshuzhuo: String = scene.debug.dbg_ensure("item", "ITEM_shuzhuo")
 	var kgarden: String = scene.debug.dbg_ensure("loc", "SCENES_garden")
 	await process_frame
@@ -127,11 +127,13 @@ func _initialize() -> void:
 	var t1: Dictionary = scene.debug.dbg_combo("ITEM_shuzhuo", "SCENES_garden")
 	check("C4：书桌正文 [loc:garden] ⇒ 前往花园",
 		String(t1.get("travel", "")) == "SCENES_garden", str(t1))
-	var t2: Dictionary = scene.debug.dbg_combo("SCENES_body", "SCENES_garden")
-	check("C4：尸体正文 [loc:garden] ⇒ 前往花园",
+	scene.debug.dbg_ensure("loc", "SCENE_START")
+	await process_frame
+	var t2: Dictionary = scene.debug.dbg_combo("SCENE_START", "SCENES_garden")
+	check("C4：起始场景 [loc:garden] ⇒ 前往花园",
 		String(t2.get("travel", "")) == "SCENES_garden", str(t2))
 	var tried_before: int = (scene.graph.tried as Dictionary).size()
-	var t3: Dictionary = scene.debug.dbg_combo("SCENES_0602", "SCENES_body")
+	var t3: Dictionary = scene.debug.dbg_combo("SCENES_0602", "SCENES_mdhm")
 	check("C4：两场景互不列 loc ⇒ 没有直接通路",
 		String(t3.get("message", "")) == "这两个场景之间没有直接通路", str(t3))
 	check("C4：无通路标记 no_tried（不画 tried 虚线）",
@@ -157,7 +159,7 @@ func _initialize() -> void:
 	# 无通路走界面：只留案卷、不弹条
 	var tried_before2: int = (scene.graph.tried as Dictionary).size()
 	var toast_before: bool = toast != null and toast.visible
-	scene.debug.dbg_card_combo(k0602, kbody)
+	scene.debug.dbg_card_combo(k0602, kmdhm)
 	await process_frame
 	check("C4 分派：无通路写进案卷", _log_has("没有直接通路"))
 	check("C4 分派：无通路不弹提示条", toast != null and toast.visible == toast_before)

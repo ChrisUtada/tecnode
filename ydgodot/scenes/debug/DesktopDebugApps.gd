@@ -31,7 +31,7 @@ func dbg_drag_icon(app: String, at: Vector2) -> void:
 
 func dbg_badge_text(app: String) -> String:
 	var pair := {"infer": desk._infer_badge, "bag": desk._bag_badge, "clue": desk._clue_badge,
-		"log": desk._log_badge, "garden": desk._garden_badge}
+		"log": desk._log_badge, "garden": desk._garden_badge, "people": desk._people_badge}
 	var badge: PanelContainer = pair.get(app, null)
 	if badge == null or not is_instance_valid(badge) or not badge.visible:
 		return ""
