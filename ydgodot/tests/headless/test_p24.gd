@@ -1,11 +1,11 @@
 extends "res://tests/headless/_test_base.gd"
-## P2.4 多人对话 / 独白：语境匹配、loose 选中、等待加入、打字机窗口。
+## P2.4 多人对话 / 话语：语境匹配、loose 选中、等待加入、打字机窗口。
 
 const TEMP_PROGRESS := "user://test_p24_progress.json"
 const TEMP_SAVE := "user://test_p24_case.save"
 
 func _initialize() -> void:
-	print("=== P2.4 多人对话 / 打字机 / 中途加入 / 独白 ===")
+	print("=== P2.4 多人对话 / 打字机 / 中途加入 / 话语 ===")
 	var c := CaseLoader.new(CaseCatalog.path_of("A001"))
 	check("案件数据装载", c.load_case(), c.load_error)
 	if c.case_def == null:
@@ -27,7 +27,7 @@ func _test_data(c: CaseLoader) -> void:
 	check("三条对话剧本", c.dialogues.size() == 3, str(c.dialogues.size()))
 	check("三人剧本存在", c.dialogues.any(func(d): return d.id == "DLG_garden_review"))
 	check("语境剧本存在", c.dialogues.any(func(d): return d.id == "DLG_0704_zs_lhs"))
-	check("独白存在", c.dialogues.any(func(d): return d.id == "DLG_lhs_alone"))
+	check("话语存在", c.dialogues.any(func(d): return d.id == "DLG_lhs_alone"))
 	var garden: DialogueDef = null
 	var ctx: DialogueDef = null
 	var solo: DialogueDef = null
@@ -47,9 +47,9 @@ func _test_data(c: CaseLoader) -> void:
 	check("语境剧本绑 7/4 × 花园", ctx != null and ctx.context_when != null
 		and ctx.context_when.id == "SCENES_0704" and ctx.context_where != null
 		and ctx.context_where.id == "SCENES_garden")
-	check("独白 4 行", solo != null and solo.script_lines.size() == 4,
+	check("话语 4 行", solo != null and solo.script_lines.size() == 4,
 		str(solo.script_lines.size() if solo != null else -1))
-	check("独白单参与者", solo != null and solo.participants.size() == 1)
+	check("话语单参与者", solo != null and solo.participants.size() == 1)
 
 
 func _test_context(c: CaseLoader) -> void:
@@ -65,7 +65,7 @@ func _test_context(c: CaseLoader) -> void:
 	check("7/4 两人命中语境剧本", zs_lhs != null and zs_lhs.id == "DLG_0704_zs_lhs",
 		zs_lhs.id if zs_lhs != null else "null")
 	check("键顺序无关", ds.set_key(["CHARS_luhengs", "CHARS_zs"]) == ds.set_key(["CHARS_zs", "CHARS_luhengs"]))
-	check("两人不是独白", not ds.has_monologue("CHARS_zs"))
+	check("两人不是话语", not ds.has_speech("CHARS_zs"))
 
 	var wrong_where := {"when": "SCENES_0704", "where": "SCENES_body"}
 	check("地点不符 = miss", ds.dialogue_fit(zs_lhs, wrong_where) == "miss",
@@ -91,11 +91,11 @@ func _test_context(c: CaseLoader) -> void:
 	check("fallback 只一行", plain.script_lines.size() == 1)
 	check("fallback 带参与者", plain.participants.size() == 2)
 
-	var solo := ds.monologue_of("CHARS_luhengs")
-	check("陆珩松独白命中", solo != null and solo.id == "DLG_lhs_alone",
+	var solo := ds.speech_of("CHARS_luhengs")
+	check("陆珩松话语命中", solo != null and solo.id == "DLG_lhs_alone",
 		solo.id if solo != null else "null")
-	check("独白可跨语境", ds.monologue_of("CHARS_luhengs", {"when": "SCENES_0602", "where": "SCENES_garden"}) != null)
-	check("朱穗没有独白", ds.monologue_of("CHARS_zs") == null)
+	check("话语可跨语境", ds.speech_of("CHARS_luhengs", {"when": "SCENES_0602", "where": "SCENES_garden"}) != null)
+	check("朱穗没有话语", ds.speech_of("CHARS_zs") == null)
 	check("按 id 取剧本", ds.by_id("DLG_0704_zs_lhs") != null and ds.by_id("NOPE") == null)
 
 
@@ -142,7 +142,7 @@ func _test_session(c: CaseLoader) -> void:
 
 
 func _test_desktop(c: CaseLoader) -> void:
-	print("--- P2.4 对话窗 / 拖人加入 / 独白 / 生命周期 ---")
+	print("--- P2.4 对话窗 / 拖人加入 / 话语 / 生命周期 ---")
 	var scene: Control = load("res://scenes/Desktop.tscn").instantiate()
 	root.add_child(scene)
 	await process_frame
@@ -237,83 +237,142 @@ func _test_desktop(c: CaseLoader) -> void:
 	scene.debug.dbg_set_time("SCENES_0704")
 	await process_frame
 	scene.debug.dbg_close_mem()
-	# 双击人物 = 走 talkQueue 说下一句（Web 口径）；独白是独立通道，入口在详情窗按钮
-	scene.debug.dbg_activate("char:CHARS_luhengs")
-	await process_frame
-	check("双击人物不说独白", scene.debug.dbg_chat() == null
-		or String(scene.debug.dbg_chat_state()["id"]) != "DLG_lhs_alone")
+	# 话语改词卡承载：详情窗不再有播放入口，双击挂载词卡的人物 = 产出词卡并选中。
 	if scene.debug.dbg_chat() != null:
 		scene.debug.dbg_chat_close()
-	# 独白通道：详情窗「播放独白」
-	check("详情窗按钮开独白", scene.debug.dbg_open_monologue("CHARS_luhengs"))
+	# 前段多人对话可能已掉落词卡；先清掉，专测双击入口。
+	var word_key0: String = scene.graph.key_of("evidence", "EVID_CI_lhs_word")
+	scene.graph.nodes.erase(word_key0)
+	scene.graph.captured.erase("EVID_CI_lhs_word")
+	check("清掉词卡后不在画布", not scene.graph.has("evidence", "EVID_CI_lhs_word"))
+	scene.debug.dbg_ensure("char", "CHARS_luhengs")
+	scene.debug.dbg_activate("char:CHARS_luhengs")
 	await process_frame
-	chat = scene.debug.dbg_chat()
-	check("独白窗打开", chat != null)
-	if chat != null:
-		await process_frame
-		state = scene.debug.dbg_chat_state()
-		check("独白标题", scene.debug.dbg_chat_title() == "独白 · 陆珩松", scene.debug.dbg_chat_title())
-		check("独白 id", String(state["id"]) == "DLG_lhs_alone", str(state["id"]))
-		check("独白一人", String(state["id"]) == "DLG_lhs_alone"
-			and (state["participants"] as Array).size() == 1)
-		check("独白 4 句", int(state["total"]) == 4, str(state["total"]))
-		var all_rows_shown := true
-		for row in chat._rows:
-			if (row["root"] as Control).modulate.a < 0.99:
-				all_rows_shown = false
-		check("独白一次完整显示全部台词",
-			all_rows_shown and chat.line_count() == chat._rows.size()
-				and not chat.is_typing() and int(state["idx"]) == 4 and bool(state["done"]),
-			"rows=%d shown=%d idx=%d done=%s" % [
-				chat._rows.size(), chat.line_count(), int(state["idx"]), str(state["done"])])
-		var last_line := String(
-			scene.debug.dbg_dialogues().by_id("DLG_lhs_alone").script_lines[3].text)
-		check("独白当前文本 = 末行", chat.current_text() == last_line, chat.current_text())
-		var last_row := chat._rows[chat._rows.size() - 1]["root"] as Control
-		check("独白末行不越出正文区",
-			chat.body.get_global_rect().encloses(last_row.get_global_rect()),
-			"%s / %s" % [chat.body.get_global_rect(), last_row.get_global_rect()])
-		scene.debug.dbg_chat_close()
+	check("双击挂载词卡的人物产出词卡", scene.graph.has("evidence", "EVID_CI_lhs_word"))
+	var first_chat: ChatWindow = scene.debug.dbg_chat()
+	check("词卡首现当场播话语", first_chat != null
+		and scene.debug.dbg_chat_title().begins_with("话语 · ")
+		and scene.debug.dbg_chat_title().contains("陆珩松"), scene.debug.dbg_chat_title())
+	check("话语首行逐字打出", first_chat != null
+		and first_chat.line_count() == 1 and first_chat.is_typing(),
+		"%d / %s" % [first_chat.line_count(), str(first_chat.is_typing())] if first_chat != null else "null")
+	if first_chat != null:
+		for i in 3:
+			scene.debug.dbg_chat_finish()
+			scene.debug.dbg_chat_advance()
+			await process_frame
+		check("点击推进到末行", first_chat.line_count() == 4,
+			str(first_chat.line_count()))
+	check("词卡已选中", String(scene.debug.dbg_state()["selected"]) == "evidence:EVID_CI_lhs_word",
+		String(scene.debug.dbg_state()["selected"]))
+	var solo_ev: EvidenceDef = scene.case_def.evidence_of("EVID_CI_lhs_word")
+	check("词卡是「词」级", solo_ev != null and String(solo_ev.tier) == "ci")
+	check("话语全文由词卡承载", solo_ev != null
+		and String(solo_ev.desc).contains("我没有把失败算在槿杉头上")
+		and String(solo_ev.desc).contains("花魄若能留下一线生机"),
+		String(solo_ev.desc) if solo_ev != null else "null")
+	var solo_desc: DetailWin = scene.debug.dbg_detail_win()
+	check("详情窗显示话语全文", solo_desc != null
+		and solo_desc.current_key() == "evidence:EVID_CI_lhs_word")
+	# 详情窗不再有「重看对话」「播放话语」两个按钮。
+	scene.debug.dbg_card_selected("char:CHARS_luhengs")
+	await process_frame
+	var lhs_desc: DetailWin = scene.debug.dbg_detail_win()
+	var btn_texts: Array = []
+	if lhs_desc != null:
+		for b in lhs_desc.find_children("*", "Button", true, false):
+			var bt := b as Button
+			if bt != null:
+				btn_texts.append(bt.text)
+	check("人物详情窗无「重看对话」按钮", not btn_texts.has("重看对话"), str(btn_texts))
+	## 这里查的是被删掉的历史按钮名，别改成「播放话语」（那个按钮从没存在过）
+	check("人物详情窗无「播放独白」按钮", not btn_texts.has("播放独白"), str(btn_texts))
 
-	# 人物对物品的反应：同一独白窗，标题带对象，一次贴完整句。
+	# 指定证物叠到人物身上也产词卡（清掉卡，专测叠放入口）。
+	scene.graph.nodes.erase(word_key0)
+	scene.debug.dbg_chat_close()
+	scene.debug.dbg_ensure("clue", "CLUES_wmhj")
+	scene.debug.dbg_ensure("char", "CHARS_luhengs")
+	var combo_res: Dictionary = scene.debug.dbg_combo("CLUES_wmhj", "CHARS_luhengs")
+	await process_frame
+	check("指定证物叠人命中", bool(combo_res.get("ok", false)), str(combo_res))
+	check("叠放产出话语词卡", scene.graph.has("evidence", "EVID_CI_lhs_word"))
+	check("数据层组合只产卡不播窗（播窗走 UI 路径）", scene.debug.dbg_chat() == null)
+	check("叠放结果带首现标记", bool(combo_res.get("testimony_first", false))
+		and String(combo_res.get("testimony_id", "")) == "EVID_CI_lhs_word", str(combo_res))
+
+	# UI 路径：证物叠人产卡也当场播话语；再双击词卡可重播，且不重复掉落。
+	scene.graph.nodes.erase(word_key0)
+	scene.graph.captured.erase("EVID_CI_lhs_word")
+	scene.debug.dbg_chat_close()
+	scene.debug.dbg_combo_ui("CLUES_wmhj", "CHARS_luhengs")
+	await process_frame
+	check("叠放首现播话语", scene.debug.dbg_chat() != null
+		and scene.debug.dbg_chat_title().begins_with("话语 · "), scene.debug.dbg_chat_title())
+	check("叠放首现产出词卡", scene.graph.has("evidence", "EVID_CI_lhs_word"))
+	scene.debug.dbg_chat_close()
+	var logs_before_replay: int = scene.graph.logs.size()
+	scene.debug.dbg_ensure("evidence", "EVID_CI_lhs_word")
+	scene.debug.dbg_activate("evidence:EVID_CI_lhs_word")
+	await process_frame
+	var replay_chat: ChatWindow = scene.debug.dbg_chat()
+	check("双击词卡重播话语", replay_chat != null
+		and replay_chat.line_count() == 1 and replay_chat.is_typing(),
+		"%d / %s" % [replay_chat.line_count(), str(replay_chat.is_typing())] if replay_chat != null else "null")
+	if replay_chat != null:
+		for i in 3:
+			scene.debug.dbg_chat_finish()
+			scene.debug.dbg_chat_advance()
+			await process_frame
+		check("重播也能点击推进到末行", replay_chat.line_count() == 4,
+			str(replay_chat.line_count()))
+	check("重播不重复掉落", scene.graph.logs.size() == logs_before_replay,
+		"%d -> %d" % [logs_before_replay, scene.graph.logs.size()])
+	scene.debug.dbg_chat_close()
+
+	# 人物对物品的反应：同一话语窗，标题带对象，逐字打出后可点击补全。
 	scene.debug.dbg_ensure("item", "ITEMS_hy")
 	await process_frame
 	var logs_before_reaction: int = int(scene.graph.logs.size())
 	scene.debug.dbg_combo_ui("ITEMS_hy", "CHARS_luhengs")
 	await process_frame
 	var reaction_chat: ChatWindow = scene.debug.dbg_chat()
-	check("反应独白打开", reaction_chat != null)
+	check("反应话语打开", reaction_chat != null)
 	if reaction_chat != null:
 		var reaction_text := ""
 		for r in c.char_of("CHARS_luhengs").item_reactions:
 			if r.trigger_id == "ITEMS_hy":
 				reaction_text = r.text
 		var hy_label := c.label_of("item", "ITEMS_hy")
-		check("反应独白标题带对象",
-			scene.debug.dbg_chat_title() == "独白 · 陆珩松 · 对「%s」的反应" % hy_label,
+		check("反应话语标题带对象",
+			scene.debug.dbg_chat_title() == "话语 · 陆珩松 · 对「%s」的反应" % hy_label,
 			scene.debug.dbg_chat_title())
-		check("反应独白一次贴完整句",
-			reaction_chat.line_count() == 1 and not reaction_chat.is_typing()
+		check("反应话语逐字打出",
+			reaction_chat.line_count() == 1 and reaction_chat.is_typing()
 				and reaction_chat.current_text() == reaction_text,
 			reaction_chat.current_text())
+		scene.debug.dbg_chat_finish()
+		check("点击补全反应话语", not reaction_chat.is_typing())
 		check("反应仍进案卷", scene.graph.logs.size() > logs_before_reaction)
 		scene.debug.dbg_chat_close()
 
-	# 线索反应走同一条独白通道。
+	# 线索反应走同一条话语通道。
 	scene.debug.dbg_ensure("clue", "CLUES_qsan")
 	await process_frame
 	scene.debug.dbg_combo_ui("CLUES_qsan", "CHARS_zs")
 	await process_frame
 	var clue_chat: ChatWindow = scene.debug.dbg_chat()
-	check("证据反应独白打开", clue_chat != null)
+	check("证据反应话语打开", clue_chat != null)
 	if clue_chat != null:
 		var qsan_label := c.label_of("clue", "CLUES_qsan")
 		check("证据反应标题带对象",
-			scene.debug.dbg_chat_title() == "独白 · 朱穗 · 对「%s」的反应" % qsan_label,
+			scene.debug.dbg_chat_title() == "话语 · 朱穗 · 对「%s」的反应" % qsan_label,
 			scene.debug.dbg_chat_title())
-		check("证据反应一次贴完整句",
-			clue_chat.line_count() == 1 and not clue_chat.is_typing(),
+		check("证据反应逐字打出",
+			clue_chat.line_count() == 1 and clue_chat.is_typing(),
 			"%d / %s" % [clue_chat.line_count(), str(clue_chat.is_typing())])
+		scene.debug.dbg_chat_finish()
+		check("点击补全证据反应", not clue_chat.is_typing())
 		scene.debug.dbg_chat_close()
 
 	check("测试钩子开三人剧本", scene.debug.dbg_open_dialogue("DLG_garden_review", ["CHARS_zs", "NPC_FB"]))

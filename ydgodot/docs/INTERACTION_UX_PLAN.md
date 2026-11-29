@@ -273,7 +273,7 @@ Web 原版同样拒收（`06-storage.js:73`），且 Web 是**静默弹回**，G
 | S9 | P2 | 撤销无条件清掉档案图标「新」角标且不再补标（respawn 期间 `_suppress_archive_new=true`） | `Desktop.gd:2353-2361` |
 | S10 | P2 | 撤销后推演桌布的遮挡淡出不重算（`_matrix_faded` 残留、新卡 alpha 全 1，被压卡片全部显形） | `Desktop.gd:2318-2370` vs `:3389-3416` |
 | S11 | P2 | 案件收起后详情窗不收（内容陈旧）；袋/册/花园窗仍可写进度——Web 的 `ledgerTake/bagTake/gardenPlant` 都有 `requireCase()` 闸，Godot 没有 | `Desktop.gd:1880-1896`；`StorageWin.gd:163-170` |
-| S12 | P2 | ✅ 已由人物档案卡吸收：对话窗开着时点名册/双击人物不再直接叫人，卡内「前往此人」只提层现有对话，不误报「暂无对话文本」 | `Desktop._goto_char`；`PEOPLE_CARD_PLAN.md` §7 |
+| S12 | P2 | ✅ 已收口：名册点行只开档案卡；「前往此人」按钮与 `_goto_char` 于 2026-11-29 删除（时间档 / 场景门控无法从档案卡回答），人物对话走画布双击 | `PEOPLE_CARD_PLAN.md` §7 |
 | S13 | P2 | 「重看对话」只重放基础 talkQueue，漏 sceneTalks 场景限定台词 | `Desktop.gd:2783`；`GraphState.gd:430-450` |
 | S14 | P2 | ✅ `CaseCatalog.resume_case_id()` 启动读取 `last`；不可用（老档 / 数据未接入）回 A-001。C2 同项，已于 2026-10-25 落地 | `CaseCatalog.gd`、`Desktop._ready` |
 | S15 | P2 | 存档 `format` 字段只写不校验，将来改格式时旧档被静默按新格式解析 | `SaveSystem.gd:11`、`:76-81` |
@@ -360,10 +360,10 @@ Web 原版同样拒收（`06-storage.js:73`），且 Web 是**静默弹回**，G
 
 ### 人物档案卡 + S12（2026-10-25）
 
-- 新增 `PersonCard`：名册点行只开卡，跳转降级为卡内「前往此人」；调查员入册首位，TEC / 执行者 / 普通角色共用同一张卡。
+- 新增 `PersonCard`：名册点行只开卡，不跳转/叫人；调查员入册首位，TEC / 执行者 / 普通角色共用同一张卡。
 - 备注 `GraphState.notes`（`INVESTIGATOR` 为调查员）进入 `SaveSystem` 快照；撤销保留当前备注，读档按存档恢复，换案隔离。
 - `CharDef` 新增 `role / fate / relation`；A-001 角色数据已填，死者卡显示死因，活人显示存活。
-- S12：`_goto_char` 检测到对话窗开着时只提层对话，不再误报「暂无对话文本」。
+- S12：原为 `_goto_char` 对话窗提层；2026-11-29 随按钮删除而移除。
 - **回归**：`test_p15` 102、`test_p26` 135；全套 1610 项、`test_p28` 4/4、`mono_audit` 通过。
 
 ### U2 / U7 / W1 / W6 / W26 / W27（2026-10-25）

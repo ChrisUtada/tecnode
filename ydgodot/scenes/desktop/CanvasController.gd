@@ -493,46 +493,7 @@ func _card_key_at(at_global: Vector2) -> String:
 	return ""
 
 
-## 把人物叫到画面中央（Web `gotoChar`）：没节点就补一个、在袋里就取回，然后居中 + 选中。
-func _goto_char(id: String) -> bool:
-	if desk.case_def == null:
-		return false
-	var key := desk.graph.key_of("char", id)
-	var ch := desk.case_def.char_of(id)
-	var label := ch.name if ch != null and ch.name != "" else id
-	var before := desk._save.snapshot() if desk._save != null else {}
-	var spawn := false
-	if not desk.graph.nodes.has(key):
-		var n := desk.graph.add_node("char", id)
-		if n.home_scene == "":
-			n.home_scene = desk.graph.last_scene
-		spawn = true
-	if desk.graph.stored.has(key):
-		desk.graph.take_back(key)
-		spawn = true
-	if spawn or not desk._cards.has(key):
-		_refresh_or_spawn_card(key)
-		_relayout()
-	else:
-		var card0: NodeCard = desk._cards[key]
-		card0.visible = desk.graph.visible_node(desk.graph.node(key))
-	_repaint_edges()
-	var card: NodeCard = desk._cards.get(key, null)
-	if card != null:
-		_center_on(card)
-	desk.card_ui._on_card_selected(key)
-	## S12：对话窗开着时不再误报「暂无对话文本」——把现有对话提层，等玩家看完。
-	if desk._chat_win != null and is_instance_valid(desk._chat_win):
-		desk.windows._raise_to_front(desk._chat_win)
-		desk.session._commit(before)
-		return true
-	if desk.card_ui._say_next_line(id):
-		return true
-	desk._show_toast("「%s」\n（暂无对话文本）" % label, true)
-	desk.session._commit(before)
-	return true
-
-
+## 确保节点有卡：缺卡就建，已有则按当前可见性刷新并重画外壳。
 func _refresh_or_spawn_card(key: String) -> void:
 	var card: NodeCard = desk._cards.get(key, null)
 	if card == null:

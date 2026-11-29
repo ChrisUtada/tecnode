@@ -9,8 +9,6 @@ extends SysWindow
 ## 位置与 Web 一致：右上角（right 14 / top 60），宽 300，正文 13px / 行高 1.7。
 
 signal renarr_scene(id: String)
-signal renarr_talk(key: String)
-signal play_monologue(char_id: String)
 signal play_music()
 
 const W := 300.0
@@ -119,12 +117,6 @@ func _compose(n: NodeState) -> String:
 	# 动作按钮
 	if _graph.is_container_node(_key) and _graph.explored.has(n.id):
 		out.append("B:renarr")
-	if kind == "char":
-		var prog := int(_graph.talk_prog.get(_key, 0))
-		if prog > 0:
-			out.append("B:talk")
-		if _has_monologue(n.id):
-			out.append("B:monologue")
 	if n.id == "ITEMS_changji" and _installed(n).has("ITEMS_cz"):
 		out.append("B:music")
 	return "\n".join(out)
@@ -159,15 +151,6 @@ func _rebuild(n: NodeState) -> void:
 		var b := _button("重看场景叙事" if GraphState.is_scene_kind(kind) else "重看叙事")
 		b.pressed.connect(func(): renarr_scene.emit(n.id))
 		_rows.add_child(b)
-	if kind == "char":
-		if int(_graph.talk_prog.get(_key, 0)) > 0:
-			var t := _button("重看对话")
-			t.pressed.connect(func(): renarr_talk.emit(_key))
-			_rows.add_child(t)
-		if _has_monologue(n.id):
-			var m := _button("播放独白")
-			m.pressed.connect(func(): play_monologue.emit(n.id))
-			_rows.add_child(m)
 	if n.id == "ITEMS_changji" and _installed(n).has("ITEMS_cz"):
 		var mu := _button("播放音乐")
 		mu.pressed.connect(func(): play_music.emit())
@@ -322,16 +305,6 @@ func _mem_narr(id: String, kind: String) -> String:
 		if not lines.is_empty():
 			return "\n".join(lines)
 	return ""
-
-
-func _has_monologue(char_id: String) -> bool:
-	# 独白 = 参与者只有一个人（与 DialogueSystem.monologue_of 同判据）
-	for d in _case.dialogues:
-		if d == null or d.participants.size() != 1:
-			continue
-		if d.participants[0] != null and String(d.participants[0].id) == char_id:
-			return true
-	return false
 
 
 func _installed(n: NodeState) -> Dictionary:

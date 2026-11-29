@@ -266,7 +266,7 @@ func _shot_p2_flow() -> void:
 	await _shot("res://docs/p2_14_dialogue_join.png")
 	desk.narrative._close_chat()
 
-	desk.narrative._open_monologue("CHARS_luhengs")
+	desk.narrative._open_speech("CHARS_luhengs")
 	await _wait(0.3)
 	_show_chat_lines(4)
 	desk._hide_toast()

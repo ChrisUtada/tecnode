@@ -41,6 +41,19 @@ func _test_data(c: CaseLoader) -> void:
 	check("展开访客记录长出 6/2 时间节点", g.nodes.has("time:SCENES_0602"), str(g.nodes.keys()))
 	check("时间档已知包含 7/4 与 6/2",
 		g.timeline_known() == ["SCENES_0602", "SCENES_0704"], str(g.timeline_known()))
+	## 数据层：文本提及只记不建卡，且属于玩家知识（读档 / 撤销都不丢）。
+	check("展开访客记录记下两人提及",
+		g.mentioned.has("CHARS_zs") and g.mentioned.has("NPC_FB"), str(g.mentioned))
+	check("展开访客记录不建人物卡",
+		not g.nodes.has("char:CHARS_zs") and not g.nodes.has("char:NPC_FB"), str(g.nodes.keys()))
+	var sav := SaveSystem.new(g, "A001")
+	var snap: Dictionary = sav.snapshot()
+	check("快照写入纸面提及", (snap.get("mentioned", {}) as Dictionary).has("NPC_FB"),
+		str(snap.get("mentioned", {})))
+	g.mentioned.clear()
+	check("读档恢复纸面提及", sav.restore(snap) and g.mentioned.has("NPC_FB"), str(g.mentioned))
+	g.mentioned.clear()
+	check("撤销不清纸面提及", sav.restore(snap, true) and g.mentioned.has("NPC_FB"), str(g.mentioned))
 
 
 func _test_desktop() -> void:
@@ -76,6 +89,45 @@ func _test_desktop() -> void:
 		str(scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704"))))
 	check("新时刻点亮档案「新」角标", scene.debug.dbg_archive_new())
 
+	## 7/5（现在档）的访客记录提到朱穗 / 傅柏，但两人 debut 分别是 7/4 / 6/2：
+	## 不建画布卡，只进「人物记录」（名册 + 档案卡）。
+	check("访客记录记下朱穗的纸面提及",
+		String(scene.graph.mention_source("CHARS_zs")) == "SCENES_fkjl",
+		scene.graph.mention_source("CHARS_zs"))
+	check("访客记录记下傅柏的纸面提及",
+		String(scene.graph.mention_source("NPC_FB")) == "SCENES_fkjl",
+		scene.graph.mention_source("NPC_FB"))
+	check("两人仍属仅见于记录",
+		scene.graph.mentioned_only("CHARS_zs") and scene.graph.mentioned_only("NPC_FB"))
+	check("7/5 不建朱穗卡", not scene.debug.dbg_cards().has("char:CHARS_zs"),
+		str(scene.debug.dbg_cards().keys()))
+	check("7/5 不建傅柏卡", not scene.debug.dbg_cards().has("char:NPC_FB"),
+		str(scene.debug.dbg_cards().keys()))
+	check("提及的人进名册",
+		scene.graph.met_char_ids().has("CHARS_zs") and scene.graph.met_char_ids().has("NPC_FB"),
+		str(scene.graph.met_char_ids()))
+	var pw: PeopleWin = scene.debug.dbg_open_people()
+	await process_frame
+	check("名册标两人仅见于记录",
+		pw != null and pw.row_state("CHARS_zs") == "仅见于记录"
+		and pw.row_state("NPC_FB") == "仅见于记录",
+		pw.row_state("NPC_FB") if pw != null else "null")
+	scene.debug.dbg_people_row("NPC_FB")
+	await process_frame
+	var pcard := scene.debug.dbg_person_card() as PersonCard
+	check("仅提及的人也能开档案卡", pcard != null and scene.debug.dbg_person_id() == "NPC_FB")
+	var pp: Dictionary = scene.debug.dbg_person_payload("NPC_FB")
+	check("档案卡状态：仅见于记录", String(pp.get("state", "")) == "仅见于记录", str(pp))
+	check("档案卡首次记录指向访客记录",
+		(pp.get("meta_lines", []) as Array).has("首次记录 · 访客记录"), str(pp.get("meta_lines", [])))
+	check("档案卡无动作按钮", String(pp.get("action", "")) == "", str(pp))
+	check("档案卡未建 card_action 节点",
+		pcard != null and pcard.find_child("card_action", true, false) == null)
+	check("档案卡摘要同步 state", pcard != null and pcard.state_text() == "状态 · 仅见于记录",
+		pcard.state_text() if pcard != null else "null")
+	check("仅提及的人不上画布", not scene.debug.dbg_cards().has("char:NPC_FB"),
+		str(scene.debug.dbg_cards().keys()))
+
 	var win: ArchiveWin = scene.debug.dbg_open_archive()
 	await process_frame
 	check("档案窗打开", win != null and is_instance_valid(win))
@@ -93,6 +145,14 @@ func _test_desktop() -> void:
 	await process_frame
 	await process_frame
 	check("切到 6/2", scene.graph.time == "SCENES_0602", scene.graph.time)
+	## 6/2 是傅柏的 debut：从「仅见于记录」升级为「已结识」，名册和已开的档案卡同步。
+	check("6/2 后傅柏不再仅见于记录", not scene.graph.mentioned_only("NPC_FB"))
+	check("6/2 后名册改状态词", pw.row_state("NPC_FB") != "仅见于记录", pw.row_state("NPC_FB"))
+	check("6/2 后档案卡摘要更新",
+		pcard == null or pcard.state_text() != "状态 · 仅见于记录",
+		pcard.state_text() if pcard != null else "null")
+	check("6/2 傅柏卡才上画布", scene.debug.dbg_cards().has("char:NPC_FB"),
+		str(scene.debug.dbg_cards().keys()))
 	rows = win.rows_info()
 	check("点过的档「新」熄灭", rows.size() == 2 and not bool(rows[1]["unread"]), str(rows))
 	check("回到现在档继续后续断言", scene.debug.dbg_set_time("present"))

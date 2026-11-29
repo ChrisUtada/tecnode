@@ -32,9 +32,25 @@ func _toggle_people() -> void:
 func _refresh_people_win() -> void:
 	if desk._people_win != null and is_instance_valid(desk._people_win):
 		desk._people_win.refresh_people()
+	_refresh_person_card()
 
 
-## 名册点行 = 打开人物档案卡（PEOPLE_CARD_PLAN）。跳转/叫人降级为卡内「前往此人」。
+## 已开着的档案卡跟随进度更新摘要：读到名字 → 真正遇到、首次记录来源变化等。
+## 不重建卡，保留玩家备注与位置。
+func _refresh_person_card() -> void:
+	if desk._people_card == null or not is_instance_valid(desk._people_card):
+		return
+	var id := String(desk._people_card.person_id)
+	if id == "" or id == GraphState.INVESTIGATOR_ID or desk.graph == null:
+		return
+	var payload := _person_payload(id)
+	if payload.is_empty():
+		return
+	desk._people_card.refresh_summary(payload)
+
+
+## 名册点行 = 打开人物档案卡（PEOPLE_CARD_PLAN）。档案卡只给三位常驻身份动作按钮，
+## 普通角色的对话走画布上双击人物卡。
 func _on_people_row(id: String) -> void:
 	if not desk.session._require_case():
 		return
@@ -96,14 +112,13 @@ func _place_person_card() -> void:
 
 func _on_person_action(id: String) -> void:
 	_close_person_card()
+	## 只有三位常驻身份有动作按钮；普通角色不叫人，对话走画布上双击人物卡。
 	if id == GraphState.INVESTIGATOR_ID:
 		desk.session._open_cert_review()
 	elif id == "CHARS_TEC":
 		desk.tec._open_tec()
 	elif id == "CHARS_EXEC":
 		desk.launcher._open_matrix()
-	else:
-		desk.canvas._goto_char(id)
 
 
 func _on_person_note_changed(id: String, text: String) -> void:
@@ -144,6 +159,7 @@ func _person_payload(id: String) -> Dictionary:
 		}
 
 	var ch := desk.case_def.char_of(id)
+	var mentioned_only := desk.graph.mentioned_only(id) if desk.graph != null else false
 	var name_text := id
 	var role := ""
 	var state := "存活"
@@ -153,13 +169,17 @@ func _person_payload(id: String) -> Dictionary:
 	if ch != null:
 		name_text = ch.name if ch.name != "" else id
 		role = ch.role if ch.role != "" else desk.card_ui._first_sentence(ch.desc)
-		state = ch.fate if ch.fate != "" else "存活"
+		## 仅纸面提及：不提前泄露 fate，状态按记录口径给。
+		state = "仅见于记录" if mentioned_only else (ch.fate if ch.fate != "" else "存活")
 		relation = ch.relation
 		photo = _person_photo(id, ch)
 		var n := desk.graph.node(desk.graph.key_of("char", id))
 		if not n.is_empty():
 			first_scene = n.home_scene
-		if first_scene == "" and ch.debut != null:
+		if mentioned_only:
+			## 首次记录取真正读到名字的地方（访客记录），不拿 debut 剧透是哪一天。
+			first_scene = desk.graph.mention_source(id)
+		elif first_scene == "" and ch.debut != null:
 			first_scene = ch.debut.id
 	elif id == "CHARS_EXEC":
 		name_text = "执行者"
@@ -183,6 +203,12 @@ func _person_payload(id: String) -> Dictionary:
 		meta.append("首次记录 · " + first)
 	if relation != "":
 		meta.append("关联 · " + relation)
+	## 普通角色 / 仅提及的人没有动作按钮：时间档与场景门控没法从档案卡回答。
+	var action := ""
+	if id == "CHARS_TEC":
+		action = "打开对话窗"
+	elif id == "CHARS_EXEC":
+		action = "打开推演"
 	return {
 		"id": id,
 		"name": name_text,
@@ -192,7 +218,7 @@ func _person_payload(id: String) -> Dictionary:
 		"initial": name_text.substr(0, 1) if name_text != "" else "?",
 		"meta_lines": meta,
 		"note": String(desk.graph.notes.get(id, "")),
-		"action": "打开对话窗" if id == "CHARS_TEC" else ("打开推演" if id == "CHARS_EXEC" else "前往此人"),
+		"action": action,
 		"evidence_fields": _person_field_payload(id),
 	}
 

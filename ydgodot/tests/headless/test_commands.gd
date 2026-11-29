@@ -149,6 +149,16 @@ func _test_installs_requires() -> void:
 	check("零件记账落在节点上",
 		(g.node("item:ITEMS_changji").installed as Dictionary).has("ITEMS_cz"))
 
+	## 双击不再代替拖放：此刻唱针已装、黑胶也在画布上，旧版双击唱机会直接产两张证。
+	var comb := ComboSystem.new(c, g)
+	var n_before := g.nodes.size()
+	var cap_before := g.captured.size()
+	var dc := comb.activate(g.key_of("item", "ITEMS_changji"))
+	check("双击已装针的唱机：静默且不产证", dc.is_empty()
+		and g.nodes.size() == n_before and g.captured.size() == cap_before,
+		"res=%s nodes %d->%d captured %d->%d" % [str(dc), n_before, g.nodes.size(),
+			cap_before, g.captured.size()])
+
 	var play := cs.execute(g.key_of("item", "ITEMS_changji"), play_cmd)
 	check("装了唱针后放黑胶：成功", bool(play.get("ok", false)))
 

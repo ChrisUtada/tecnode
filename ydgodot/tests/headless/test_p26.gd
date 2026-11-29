@@ -3,7 +3,7 @@ extends "res://tests/headless/_test_base.gd"
 ##
 ## 口径全部对齐 Web：
 ##   · 日志 = 案卷，只记「结果」（`03-utils.js:250-262`）—— 展开容器、收入取出、对话台词本身都不记；
-##   · 名册 = 常驻两人 + 已结识（`12-panels.js:380-506`）—— 纸面提及不算、常驻在前；
+##   · 名册 = 常驻两人 + 已结识 + 仅纸面提及（2026-11-29 Godot 扩口径，Web 仍不算；常驻在前）；
 ##   · 图标栏 = `ICON_LAYOUT` 8 项 + 动态 2 项，位置可拖（不进撤销栈、重置不回位）。
 
 const TEMP_PROGRESS := "user://test_p26_progress.json"
@@ -428,7 +428,7 @@ func _test_desktop(c: CaseLoader) -> void:
 		tec_sb != null and tec_sb.expand_margin_left == -8.0
 			and tec_sb.expand_margin_right == -8.0, str(tec_sb))
 
-	# 点普通行 = 只开档案卡；跳转/叫人降级为卡内「前往此人」。
+	# 点普通行 = 只开档案卡，不叫人、不跳转。
 	var key_lhs: String = scene.graph.key_of("char", "CHARS_luhengs")
 	var prog0 := int(scene.graph.talk_prog.get(key_lhs, 0))
 	scene.debug.dbg_people_row("CHARS_luhengs")
@@ -521,33 +521,26 @@ func _test_desktop(c: CaseLoader) -> void:
 		String(scene.graph.notes.get("CHARS_luhengs", "")) == "他在撒谎，6月2日不在场。",
 		String(scene.graph.notes.get("CHARS_luhengs", "")))
 
-	# 卡内「前往此人」= 一步恢复旧行为。
-	scene.debug.dbg_person_action()
+	# 档案卡不再叫人：对话入口走画布上双击**未挂载证言卡**的人物卡。
+	# 陆珩松挂了 EVID_CI_lhs_word，双击改成产词卡（见 test_p24），这里换朱穗测 talkQueue。
+	var key_zs_talk: String = scene.graph.key_of("char", "CHARS_zs")
+	var prog_zs := int(scene.graph.talk_prog.get(key_zs_talk, 0))
+	scene.debug.dbg_ensure("char", "CHARS_zs")
 	await process_frame
-	check("前往此人：上画布", scene.graph.nodes.has(key_lhs))
-	check("前往此人：已选中", String(scene.debug.dbg_state()["selected"]) == key_lhs,
-		String(scene.debug.dbg_state()["selected"]))
-	check("前往此人：说下一句", int(scene.graph.talk_prog.get(key_lhs, 0)) == prog0 + 1,
-		str(scene.graph.talk_prog.get(key_lhs, 0)))
-	check("前往此人：开对话窗", scene.debug.dbg_chat() != null)
+	scene.debug.dbg_activate(key_zs_talk)
+	await process_frame
+	check("双击人物卡推进对话", int(scene.graph.talk_prog.get(key_zs_talk, 0)) == prog_zs + 1,
+		str(scene.graph.talk_prog.get(key_zs_talk, 0)))
+	check("双击人物卡开对话窗", scene.debug.dbg_chat() != null)
 	if scene.debug.dbg_chat() != null:
-		check("对话窗是这句台词", scene.debug.dbg_chat_title().begins_with("独白 · ")
+		check("对话窗是这句台词", scene.debug.dbg_chat_title().begins_with("话语 · ")
 			or scene.debug.dbg_chat_title().begins_with("对话 · "), scene.debug.dbg_chat_title())
-		# S12：对话窗开着时再从档案卡点「前往此人」，提层现有对话，不误报「暂无对话文本」。
-		scene.debug.dbg_people_row("CHARS_luhengs")
-		await process_frame
-		var toast12: String = scene.debug.dbg_toast_text()
-		scene.debug.dbg_person_action()
-		await process_frame
-		check("S12 对话窗开着时前往不再误报",
-			scene.debug.dbg_chat() != null and not scene.debug.dbg_toast_text().contains("暂无对话文本"),
-			scene.debug.dbg_toast_text() + " / before=" + toast12)
 		scene.debug.dbg_chat_close()
 	await process_frame
 	pw.refresh_people()
 	await process_frame
-	check("聊过一句 ⇒ 状态变「可继续」", pw.row_state("CHARS_luhengs") == "可继续",
-		pw.row_state("CHARS_luhengs"))
+	check("聊过一句 ⇒ 状态变「可继续」", pw.row_state("CHARS_zs") == "可继续",
+		pw.row_state("CHARS_zs"))
 
 	# 活人状态 + 同时只开一张卡 + 调查员卡字段。
 	scene.graph.add_node("char", "CHARS_zs")

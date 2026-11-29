@@ -196,12 +196,17 @@ func setup_card(p: Dictionary) -> void:
 	_note.text = String(_payload.get("note", ""))
 	_loading = false
 
-	_action_btn = TecTheme.button(String(_payload.get("action", "前往此人")))
-	_action_btn.name = "card_action"
-	_action_btn.custom_minimum_size = Vector2(0, 24)
-	_action_btn.add_theme_font_size_override("font_size", TecTheme.FS_BODY)
-	_action_btn.pressed.connect(func(): action_requested.emit(person_id))
-	_content.add_child(_action_btn)
+	## 动作按钮只给三位常驻身份（查看证件 / 打开对话窗 / 打开推演）。
+	## 普通角色不从这个卡叫人上画布：要切到哪个时间档、人在不在当前场景，
+	## 档案卡答不了；对话仍走画布上双击人物卡。
+	var action := String(_payload.get("action", ""))
+	if action != "":
+		_action_btn = TecTheme.button(action)
+		_action_btn.name = "card_action"
+		_action_btn.custom_minimum_size = Vector2(0, 24)
+		_action_btn.add_theme_font_size_override("font_size", TecTheme.FS_BODY)
+		_action_btn.pressed.connect(func(): action_requested.emit(person_id))
+		_content.add_child(_action_btn)
 
 	_close_btn = TecTheme.mini_button("×", "关闭档案卡")
 	_close_btn.name = "card_close"
@@ -209,6 +214,33 @@ func setup_card(p: Dictionary) -> void:
 	_close_btn.z_index = 2
 	_close_btn.pressed.connect(close)
 	add_child(_close_btn)
+
+
+## 进度推进后只换摘要（状态 / 首次记录），不重建整卡：
+## 玩家备注、拖动位置、已展开的证据字段都留着。「仅见于记录」→「已结识」走这里。
+func refresh_summary(p: Dictionary) -> void:
+	if _state_label == null or _meta_box == null:
+		return
+	_payload["state"] = String(p.get("state", _payload.get("state", "")))
+	_payload["action"] = String(p.get("action", _payload.get("action", "")))
+	_payload["meta_lines"] = (p.get("meta_lines", []) as Array).duplicate(true)
+	_state_label.text = "状态 · " + String(_payload["state"])
+	## 常驻身份的按钮可能刚从无到有（普通角色不会），这里按当前 payload 同步。
+	if _action_btn != null:
+		_action_btn.text = String(_payload["action"])
+	for c in _meta_box.get_children():
+		_meta_box.remove_child(c)
+		c.queue_free()
+	for raw in (_payload["meta_lines"] as Array):
+		var line := String(raw)
+		if line == "":
+			continue
+		var lab := TecTheme.label(line, TecTheme.FS_BODY, TecTheme.MUTED)
+		lab.clip_text = true
+		lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		lab.tooltip_text = line
+		lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_meta_box.add_child(lab)
 
 
 func _build_fields(fields: Array) -> void:

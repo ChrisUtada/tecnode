@@ -261,8 +261,8 @@ func dbg_open_dialogue(id: String, ids: Array) -> bool:
 	return desk.narrative._open_chat(desk.dialogues.by_id(id), ids)
 
 
-func dbg_open_monologue(char_id: String) -> bool:
-	return desk.narrative._open_monologue(char_id)
+func dbg_open_speech(char_id: String) -> bool:
+	return desk.narrative._open_speech(char_id)
 
 
 func dbg_dialogues() -> DialogueSystem:

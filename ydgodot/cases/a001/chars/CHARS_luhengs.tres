@@ -21,6 +21,7 @@
 [ext_resource type="Script" uid="uid://dxeogelwlsx1c" path="res://core/defs/CharDef.gd" id="19_1el3v"]
 [ext_resource type="Script" uid="uid://db18133kvvrw1" path="res://core/defs/EvidenceFieldDef.gd" id="efd_script"]
 [ext_resource type="Resource" path="res://cases/a001/evidence/FIELD_lhs_cause.tres" id="ef_cause"]
+[ext_resource type="Resource" path="res://cases/a001/evidence/EVID_CI_lhs_word.tres" id="tw_lhs"]
 
 [sub_resource type="Resource" id="Resource_x3m33"]
 script = ExtResource("1_qq2g3")
@@ -117,5 +118,7 @@ scene_talks = Array[ExtResource("16_rauka")]([SubResource("Resource_q0b34"), Sub
 clue_reactions = Array[ExtResource("1_qq2g3")]([SubResource("Resource_x3m33"), SubResource("Resource_i0jii"), SubResource("Resource_rb0ru"), SubResource("Resource_7jimo"), SubResource("Resource_isqvn"), SubResource("Resource_6yaf8")])
 item_reactions = Array[ExtResource("1_qq2g3")]([SubResource("Resource_ib6wx"), SubResource("Resource_dspnl"), SubResource("Resource_58qmv"), SubResource("Resource_x2dx4")])
 hidden_clue = SubResource("Resource_xexkm")
+testimony = ExtResource("tw_lhs")
+testimony_trigger = "CLUES_wmhj"
 evidence_fields = Array[ExtResource("efd_script")]([ExtResource("ef_cause")])
 metadata/changed = true

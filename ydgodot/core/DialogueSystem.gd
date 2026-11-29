@@ -109,7 +109,7 @@ func blocked(ids: Array, ctx = null) -> bool:
 	return false
 
 
-func monologue_of(char_id: String, ctx = null) -> DialogueDef:
+func speech_of(char_id: String, ctx = null) -> DialogueDef:
 	if ctx == null:
 		ctx = context()
 	var list: Array = []
@@ -120,8 +120,8 @@ func monologue_of(char_id: String, ctx = null) -> DialogueDef:
 	return pick(list, ctx)
 
 
-func has_monologue(char_id: String) -> bool:
-	return monologue_of(char_id) != null
+func has_speech(char_id: String) -> bool:
+	return speech_of(char_id) != null
 
 
 func fallback(ids: Array, ctx = null) -> DialogueDef:

@@ -82,6 +82,23 @@ func use_item(tool_key: String, target_key: String) -> Dictionary:
 	if recipe != null:
 		return _apply_evidence_recipe(recipe, target_key)
 
+	# ⓪.7 证言卡：指定证物叠到挂载它的人身上 → 产出词卡（话语全文由词卡承载）。
+	#     放在反应表之前，保证「叠录音拿话语」不被那句录音反应截胡。
+	if target.kind == "char":
+		var owner := case_def.char_of(target_id)
+		if owner != null and owner.testimony != null \
+				and owner.testimony_trigger != "" and owner.testimony_trigger == tool_id:
+			var tid := String(owner.testimony.id)
+			var existed := graph.has("evidence", tid)
+			var tkey := graph.capture_evidence(tid, target_key)
+			return {
+				"ok": true, "matched": true, "captured": [tkey],
+				"testimony_id": tid,
+				"testimony_first": not existed,
+				"message": "「%s」已经在画布上了。" % owner.testimony.label if existed \
+					else "「%s」说出了心里话。" % owner.name,
+			}
+
 	# ① 目标自己有反应表（人物对「你手上的东西」说一句话）
 	var hit := lookup_reaction(target.kind, target_id, tool_id)
 	var owner_key := target_key
@@ -272,9 +289,17 @@ func activate(node_key: String) -> Dictionary:
 			var sc := case_def.scene_of(n.id)
 			if sc != null:
 				cmds = sc.commands
-	if cmds.is_empty():
+	## useItem 命令必须由玩家把工具**拖到目标上**触发。旧版双击取 commands[0]
+	## 并从画布全局找工具：唱针已装 + 黑胶在场时，双击唱机就直接产出
+	## 「陆珩松的录音」「鸟鸣」，等于跳过拖放。双击不替代拖放，这类命令一律跳过；
+	## 没有别的命令就静默返回空字典（UI 不弹提示、不进案卷）。
+	var activatable: Array = []
+	for cmd in cmds:
+		if not (cmd is UseItemCommandDef):
+			activatable.append(cmd)
+	if activatable.is_empty():
 		return {}
-	return cmd_sys.execute(node_key, cmds[0])
+	return cmd_sys.execute(node_key, activatable[0])
 
 
 ## §7-2：只保留结构化捕获入口（供旧调用方平滑迁移）。

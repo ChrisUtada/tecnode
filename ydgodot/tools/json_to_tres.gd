@@ -294,6 +294,8 @@ func _fill_char(r: Resource, d: Dictionary) -> void:
 	r.set("clue_reactions", _reactions(_dict(d.get("reactions")), "clue"))
 	r.set("item_reactions", _reactions(_dict(d.get("itemReactions")), "item"))
 	r.set("hidden_clue", _hidden(d.get("hiddenClue", null)))
+	r.set("testimony", _ref(String(d.get("testimony", "")), "EvidenceDef") as EvidenceDef)
+	r.set("testimony_trigger", String(d.get("testimonyTrigger", "")))
 	var fields: Array[EvidenceFieldDef] = []
 	for f in d.get("evidenceFields", []):
 		var fr := _ref(String(f.get("id", "")), "EvidenceFieldDef") as EvidenceFieldDef

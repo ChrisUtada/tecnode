@@ -130,7 +130,7 @@ func _test_recipes() -> void:
 		g4.has("evidence", "EVID_CI_lhs_word")
 			and not bool(g4.node("evidence:EVID_CI_lhs_word").captured))
 
-	# 链式：台灯笔记 × 独白 → 伪造时间；再 × 绳索 → 缢死。
+	# 链式：台灯笔记 × 话语 → 伪造时间；再 × 绳索 → 缢死。
 	var g5 := GraphState.new(c)
 	var comb5 := ComboSystem.new(c, g5)
 	g5.add_node("item", "ITEM_sxbj")
@@ -213,15 +213,15 @@ func _last_log() -> String:
 
 
 func _test_word_drops() -> void:
-	# 独白：整段一次贴出 = 完整播放。
-	scene.debug.dbg_open_monologue("CHARS_luhengs")
+	# 话语：整段一次贴出 = 完整播放。
+	scene.debug.dbg_open_speech("CHARS_luhengs")
 	await process_frame
-	check("独白完整播放掉落「词」证据", scene.graph.has("evidence", "EVID_CI_lhs_word"))
+	check("话语完整播放掉落「词」证据", scene.graph.has("evidence", "EVID_CI_lhs_word"))
 	check("掉落的词不被当作已捕获的证",
 		not bool(scene.graph.node("evidence:EVID_CI_lhs_word").captured))
 	var logs: int = int(scene.graph.logs.size())
 	scene.debug.dbg_chat_close()
-	scene.debug.dbg_open_monologue("CHARS_luhengs")
+	scene.debug.dbg_open_speech("CHARS_luhengs")
 	await process_frame
 	check("重播不重复掉落", scene.graph.logs.size() == logs,
 		"%d -> %d" % [logs, scene.graph.logs.size()])

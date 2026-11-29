@@ -116,6 +116,8 @@ func _select_time(tid: String, with_card: bool = true) -> bool:
 		desk.graph.spawn_mem_cast(tid)
 	_sync_cards_for_time()
 	desk.card_ui._apply_hidden()
+	## 进到 debut 档会把「仅见于记录」的人变成「已结识」：名册和已开的档案卡同步改口径。
+	desk.people._refresh_people_win()
 	_sync_time_crumb()
 	if with_card:
 		_open_time_card_once(tid)
@@ -376,7 +378,7 @@ func _open_chat(entry: DialogueDef, ids: Array, reveal_all := false,
 	_close_chat()
 	desk._chat_win = ChatWindow.new()
 	desk._chat_win.name = "chat_win"
-	## 先接线再 setup：独白是「整段一次贴出」，playback_completed 会在 setup 内同步发射。
+	## 先接线再 setup：话语是「整段一次贴出」，playback_completed 会在 setup 内同步发射。
 	desk._chat_win.closed.connect(_on_chat_closed)
 	desk._chat_win.playback_completed.connect(_on_dialogue_playback_completed)
 	desk._chat_win.setup_chat(entry, ids, desk.case_def, reveal_all, title_override)
@@ -386,23 +388,40 @@ func _open_chat(entry: DialogueDef, ids: Array, reveal_all := false,
 	return true
 
 
-## 独白 = 整段台词一次贴出；不像多人对话那样等玩家逐句点。
-func _open_monologue(char_id: String) -> bool:
+## 话语（数据层 / 测试钩子专用）：整段一次贴出，便于验证 dropsEvidence。
+## 产品里的话语窗走 _open_word_speech / _open_reaction_speech，都是逐行点击推进。
+func _open_speech(char_id: String) -> bool:
 	if desk.dialogues == null:
 		return false
-	var entry := desk.dialogues.monologue_of(char_id)
+	var entry := desk.dialogues.speech_of(char_id)
 	if entry == null:
 		return false
 	return _open_chat(entry, [char_id], true)
 
 
-## 人物对物品 / 线索的反应：仍进独白窗，但标题带上反应对象；
+## 词卡的「话语」：从 dropsEvidence 反查产出这张卡的剧本，整段贴出。
+## 词卡首次出现（双击挂载它的人 / 指定证物叠人）和双击词卡都走这里。
+## 剧本 id 原样交给 playback_completed：卡已在场时 _grant_evidences 会跳过，不会重复掉落。
+func _open_word_speech(ev_id: String) -> bool:
+	if ev_id == "" or desk.dialogues == null or desk.case_def == null:
+		return false
+	for d in desk.case_def.dialogues:
+		if d == null or d.drops_evidence.is_empty():
+			continue
+		for ev in d.drops_evidence:
+			if ev != null and String(ev.id) == ev_id:
+				## 逐行打字、点击推进（同多人对话）；词卡已在场，掉不掉落都不影响。
+				return _open_chat(d, desk.dialogues.participant_ids(d), false)
+	return false
+
+
+## 人物对物品 / 线索的反应：仍进话语窗，但标题带上反应对象；
 ## 单句反应一次贴完，不再只写进案卷让玩家错过。
-func _open_reaction_monologue(char_id: String, text: String, trigger_label: String) -> bool:
+func _open_reaction_speech(char_id: String, text: String, trigger_label: String) -> bool:
 	if char_id == "" or text.strip_edges() == "" or desk.case_def == null:
 		return false
 	## 正在播多人对话时不抢窗；反应仍保留在案卷与画布产出里。
-	if desk._chat_win != null and is_instance_valid(desk._chat_win) and not desk._chat_win.is_monologue():
+	if desk._chat_win != null and is_instance_valid(desk._chat_win) and not desk._chat_win.is_speech():
 		return false
 	var ch := desk.case_def.char_of(char_id)
 	if ch == null:
@@ -416,7 +435,7 @@ func _open_reaction_monologue(char_id: String, text: String, trigger_label: Stri
 	line.text = text
 	entry.script_lines.append(line)
 	var tail := "对「%s」的反应" % trigger_label if trigger_label != "" else "反应"
-	return _open_chat(entry, [char_id], true, "独白 · %s · %s" % [ch.name, tail])
+	return _open_chat(entry, [char_id], false, "话语 · %s · %s" % [ch.name, tail])
 
 
 ## 把一条证据落到画布。已存在（含在「物品」里）就复用，不再刷「新」。

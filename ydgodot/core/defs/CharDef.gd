@@ -17,5 +17,10 @@ extends Resource
 @export var clue_reactions: Array[ReactionDef] = []
 @export var item_reactions: Array[ReactionDef] = []
 @export var hidden_clue: HiddenClueDef = null
+## 挂载的证言卡（tier=ci 的词卡）：双击此人直接产出并弹出详情；话语全文由它承载，
+## 不再走对话窗。空 = 这个人物只按 talkQueue 双击说下一句。
+@export var testimony: EvidenceDef = null
+## 指定证物叠到此人身上时产出证言卡。空 = 不接受叠放产出（双击仍可拿）。
+@export var testimony_trigger: String = ""
 ## 档案卡关键字段（死因 / 真名级字段等）。空 = 这个人物不参与证据字段玩法。
 @export var evidence_fields: Array[EvidenceFieldDef] = []

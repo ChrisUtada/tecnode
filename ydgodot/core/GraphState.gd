@@ -79,6 +79,9 @@ var garden: Dictionary:
 	set(value):
 		garden_state.from_dict(value)
 
+## 「纸面提及」：{人物 id: 首次读到的场景/容器 id}。名字出现在文本里、但 debut 不在该处 ⇒
+## 不建画布卡，只进人物记录（名册 + 档案卡）。与 `debuted` 分开：后者才是「真正遇到」。
+var mentioned: Dictionary = {}
 var nodes: Dictionary = {}        # key -> {key, kind, id, label, x, y, lit, home_scene, pinned, bag_from}
 var edges: Array = []             # {a: key, b: key, rel: "entity"|"move"|"cond"}
 var explored: Dictionary = {}     # 容器 id -> true（场景与容器物品共用）
@@ -277,6 +280,12 @@ func reveal_scene(sid: String) -> Array:
 	for tag in case_def.nodes_of_scene(s):
 		var kind: String = tag["kind"]
 		var id: String = tag["id"]
+		## 文本提及 ≠ 遇到：只有 debut 正是这一处的人物才建画布卡。
+		## 访客记录里写到的朱穗（debut 7/4）、傅柏（debut 6/2）只记「纸面提及」，
+		## 进人物记录，不在 7/5 的桌面上凭空冒出人物卡。
+		if kind == "char" and char_debut(id) != sid:
+			note_mention(id, sid)
+			continue
 		var existed := has(kind, id)
 		var n := add_node(kind, id)
 		## 场景 / 时间点通过 `node_locs` 连过来是「通路」，不是「被场景装下」。
@@ -333,6 +342,10 @@ func reveal_container(kind: String, id: String) -> Array:
 	for tag in case_def.container_nodes(kind, id):
 		var k: String = tag["kind"]
 		var cid: String = tag["id"]
+		## 与 reveal_scene 同口径：debut 不在此处的只是文本提及，不建卡。
+		if k == "char" and char_debut(cid) != id:
+			note_mention(cid, id)
+			continue
 		var existed := has(k, cid)
 		var n := add_node(k, cid)
 		## 同 reveal_scene：`node_locs` 是通路，不是归属。书桌的 node_locs 里
@@ -538,6 +551,25 @@ func char_debuted(id: String) -> bool:
 	return timeline.has_debuted(id)
 
 
+## 记一次「纸面提及」（幂等，只留首次来源）。已登场的人不再记 —— 记录的用途是
+## 给「还没遇到但读到过」的人一个人物记录入口，遇到之后由 debuted 接管。
+func note_mention(id: String, sid: String) -> void:
+	if id == "" or sid == "" or char_debuted(id):
+		return
+	if not mentioned.has(id):
+		mentioned[id] = sid
+
+
+## 只在文本里见过、还没在 debut 处遇到（名册状态词 / 档案卡口径用）。
+func mentioned_only(id: String) -> bool:
+	return mentioned.has(id) and not char_debuted(id)
+
+
+## 首次读到这个名字的场景 id（档案卡「首次记录」行用）。
+func mention_source(id: String) -> String:
+	return String(mentioned.get(id, ""))
+
+
 ## 到达 debut（幂等）：展开场景 / 进入回忆时刻时调用。
 func meet_char_at(id: String, sid: String) -> void:
 	if char_debut(id) != sid:
@@ -578,9 +610,10 @@ func char_progress(id: String) -> Dictionary:
 	return {"prog": prog, "total": char_talk_queue(id).size()}
 
 
-## 名册收录（对齐 Web `metChars`）：常驻成员在前 + 已结识的角色。
+## 名册收录：常驻成员在前 + 已结识的角色 + 仅在文本里读到过的人。
 ## 「已结识」= 画布上有已登场的人物节点 ∪ 到过某个时刻（放过放映卡）∪ 探索过 sceneTalks 覆盖的场景。
-## **纸面提及不算** —— 只读过名字不进名册（节点也还没登场）。
+## 「纸面提及」= 展开过的场景/容器 `node_chars` 里列了、但 debut 不在此处的人 ——
+## 进名册（状态「仅见于记录」），但不建画布卡、不算遇到。Web 侧仍是「纸面提及不算」，本次只改 Godot。
 func met_char_ids() -> Array:
 	var out: Array = []
 	for id in ROSTER_PINNED:
@@ -610,6 +643,10 @@ func met_char_ids() -> Array:
 			if reached.has(st.scene.id):
 				met[String(cid)] = true
 				break
+	## 纸面提及也进名册；常驻成员已在 out 里，别重复。
+	for cid in mentioned.keys():
+		if not ROSTER_PINNED.has(String(cid)):
+			met[String(cid)] = true
 	var rest: Array = []
 	for cid in met.keys():
 		rest.append(String(cid))

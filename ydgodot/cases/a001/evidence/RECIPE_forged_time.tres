@@ -11,4 +11,4 @@ id = "RECIPE_forged_time"
 a = ExtResource("1_xi7qp")
 b = ExtResource("2_b417k")
 evidence = ExtResource("3_sguon")
-text = "台灯下的字迹与他的独白互相矛盾——时间被人改过。"
+text = "台灯下的字迹与他的话语互相矛盾——时间被人改过。"

@@ -70,6 +70,7 @@ func snapshot() -> Dictionary:
 		"time": graph.time,
 		"cardSeen": graph.card_seen.duplicate(true),
 		"debuted": graph.debuted.duplicate(true),
+		"mentioned": graph.mentioned.duplicate(true),
 		"matrix": _matrix_copy(),
 		"endings": graph.endings.keys(),
 		"garden": graph.garden.duplicate(true),
@@ -138,6 +139,7 @@ func _reset_graph() -> void:
 	graph.talk_prog.clear()
 	graph.card_seen.clear()
 	graph.debuted.clear()
+	graph.mentioned.clear()
 
 
 func _knowledge_now() -> Dictionary:
@@ -147,6 +149,7 @@ func _knowledge_now() -> Dictionary:
 	return {
 		"card_seen": graph.card_seen.duplicate(true),
 		"debuted": graph.debuted.duplicate(true),
+		"mentioned": graph.mentioned.duplicate(true),
 		"unread": unread,
 		"confirmed": graph.confirmed_fields.duplicate(true),
 	}
@@ -216,6 +219,10 @@ func _restore_flags(s: Dictionary) -> void:
 	if debuted_in is Dictionary:
 		for key in (debuted_in as Dictionary).keys():
 			graph.debuted[String(key)] = bool((debuted_in as Dictionary)[key])
+	var mentioned_in = s.get("mentioned", {})
+	if mentioned_in is Dictionary:
+		for key in (mentioned_in as Dictionary).keys():
+			graph.mentioned[String(key)] = String((mentioned_in as Dictionary)[key])
 
 
 func _restore_garden(s: Dictionary) -> void:
@@ -268,6 +275,11 @@ func _merge_knowledge(knowledge: Dictionary) -> void:
 	var debuted: Dictionary = knowledge.get("debuted", {})
 	for key in debuted.keys():
 		graph.debuted[String(key)] = bool(debuted[key])
+	## 读到过名字也是玩家知识：撤销能把节点倒回去，不能把「见过这个名字」倒掉。
+	var mentioned: Dictionary = knowledge.get("mentioned", {})
+	for key in mentioned.keys():
+		if not graph.mentioned.has(String(key)):
+			graph.mentioned[String(key)] = String(mentioned[key])
 	var unread: Dictionary = knowledge.get("unread", {})
 	for key in unread.keys():
 		if graph.nodes.has(key):

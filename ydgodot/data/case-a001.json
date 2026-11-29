@@ -39,7 +39,7 @@
 	  "nodeChars": [],
 	  "nodeLocs": [
         "SCENES_fkjl"
-      ],
+	  ],
 	  "nodeClues": []
 	},
 	"SCENES_body": {
@@ -1014,6 +1014,8 @@
           "CLUES_V_luheng"
 		]
 	  },
+	  "testimony": "EVID_CI_lhs_word",
+	  "testimonyTrigger": "CLUES_wmhj",
 	  "avatar": "res://assets/raw/lu.png",
 	  "evidenceFields": [
 		{
@@ -1683,10 +1685,10 @@
   ],
   "evidences": {
 	"EVID_CI_lhs_word": {
-	  "label": "陆珩松的独白",
+	  "label": "陆珩松的话语",
 	  "tier": "ci",
-	  "desc": "他坚持没有人会死去，语气却像在告别。",
-	  "sourceText": "完整听完陆珩松的独白。",
+	  "desc": "陆珩松把录音针挪近了一点，像是怕惊动谁。\n如果这段被听见，先记住，我没有把失败算在槿杉头上。\n真正让我停不下来的，是每次都想再多救一个人。\n花魄若能留下一线生机，就值得我把这条路走完。",
+	  "sourceText": "双击陆珩松，或把他的录音叠在他身上；双击词卡可重听这段话语。",
 	  "origin": "synth",
 	  "sense": "vision"
 	},
@@ -1718,7 +1720,7 @@
 	  "label": "笔记与证词对应",
 	  "tier": "zheng",
 	  "desc": "陆珩松的说法与笔记里的修改痕迹互相印证。",
-	  "sourceText": "由「手写笔记」与「陆珩松的独白」合成。",
+	  "sourceText": "由「手写笔记」与「陆珩松的话语」合成。",
 	  "origin": "synth",
 	  "sense": "hearing"
 	},
@@ -1726,7 +1728,7 @@
 	  "label": "伪造的时间",
 	  "tier": "zheng",
 	  "desc": "有人改写了笔记和证词里的时间，让死亡时刻看起来更早。",
-	  "sourceText": "由「台灯下的字迹」与「陆珩松的独白」合成。",
+	  "sourceText": "由「台灯下的字迹」与「陆珩松的话语」合成。",
 	  "origin": "synth",
 	  "sense": "vision"
 	},
@@ -1922,7 +1924,7 @@
 	  "b": "EVID_CI_lhs_word",
 	  "evidence": "EVID_Z_forged_time",
 	  "sense": "vision",
-	  "text": "台灯下的字迹与他的独白互相矛盾——时间被人改过。"
+	  "text": "台灯下的字迹与他的话语互相矛盾——时间被人改过。"
 	},
 	{
 	  "id": "RECIPE_strangled",

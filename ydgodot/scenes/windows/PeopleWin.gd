@@ -3,7 +3,7 @@ extends SysWindow
 ## 人物名册（对齐 Web `people-win` / `ROSTER // 人物`）
 ##
 ## 点行统一 = 打开人物档案卡（PEOPLE_CARD_PLAN），不再直接跳转 / 叫人；
-## 跳转降级为卡内「前往此人」。调查员（玩家自己）常驻首位，其后 TEC / 执行者 / 已结识角色。
+## 点行只开档案卡，不叫人、不跳转。调查员（玩家自己）常驻首位，其后 TEC / 执行者 / 已结识角色。
 ## 左侧 48×48 小头像：有素材用像素图（TEC / 执行者复用各自窗里那张），
 ## 没有的用「首字方块」占位（2026-10-14 用户决定；24×24 在真机上认不出是谁）。
 ## 状态列只给状态词、**不给 x/y 计数**（用户要求）。
@@ -60,8 +60,12 @@ func refresh_people() -> void:
 		+ String(_investigator.get("id", "")) + String.chr(30)
 	for id in ids:
 		var pr: Dictionary = graph.char_progress(String(id)) if graph != null else {}
-		sig += String(id) + String.chr(31) + str(int(pr.get("prog", 0))) + "/" \
-			+ str(int(pr.get("total", 0))) + String.chr(30)
+		## 「仅见于记录」→「已结识」也会换状态词，签名要带这一位才会重画。
+		var met_tag := "K"
+		if graph != null and graph.mentioned_only(String(id)):
+			met_tag = "M"
+		sig += String(id) + String.chr(31) + met_tag + ":" \
+			+ str(int(pr.get("prog", 0))) + "/" + str(int(pr.get("total", 0))) + String.chr(30)
 	if sig == _list_sig:
 		return
 	_list_sig = sig
@@ -103,18 +107,22 @@ func _make_row(id: String) -> Control:
 			nm = ch.name
 		if ch != null:
 			desc = ch.desc if ch.desc != "" else ""
-		var pr: Dictionary = graph.char_progress(id)
-		var prog := int(pr.get("prog", 0))
-		var total := int(pr.get("total", 0))
-		if total <= 0:
-			state = "无对话文本"
-		elif prog >= total:
-			state = "已聊完"
-			done = true
-		elif prog > 0:
-			state = "可继续"
+		if graph.mentioned_only(id):
+			## 读到过名字但还没在 debut 处遇到：只给记录入口，不冒充「未交谈」。
+			state = "仅见于记录"
 		else:
-			state = "未交谈"
+			var pr: Dictionary = graph.char_progress(id)
+			var prog := int(pr.get("prog", 0))
+			var total := int(pr.get("total", 0))
+			if total <= 0:
+				state = "无对话文本"
+			elif prog >= total:
+				state = "已聊完"
+				done = true
+			elif prog > 0:
+				state = "可继续"
+			else:
+				state = "未交谈"
 
 	var row := PanelContainer.new()
 	row.name = "row_" + id

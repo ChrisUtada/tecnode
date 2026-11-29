@@ -103,8 +103,6 @@ func _ensure_detail() -> DetailWin:
 	desk._detail_win.name = "detail_win"
 	desk._detail_win.setup_detail(desk.graph, desk.case_def)
 	desk._detail_win.renarr_scene.connect(func(id: String): _show_narr(id))
-	desk._detail_win.renarr_talk.connect(_replay_talk)
-	desk._detail_win.play_monologue.connect(func(id: String): desk.narrative._open_monologue(id))
 	desk._detail_win.play_music.connect(desk.garden_music._open_music)
 	desk._desk.add_child(desk._detail_win)
 	desk._detail_win.place_right(desk._vw())
@@ -148,34 +146,6 @@ func _dismiss_narr() -> void:
 	desk._pending_detail = false
 
 
-## 「重看对话」：把这个人已经说过的台词整段重放进对话窗（Web `renarrTalk`）
-func _replay_talk(key: String) -> bool:
-	var n := desk.graph.node(key)
-	if n.is_empty() or desk._chat_win != null and is_instance_valid(desk._chat_win):
-		return false
-	if n.kind != "char":
-		return false
-	var ch := desk.case_def.char_of(n.id)
-	if ch == null:
-		return false
-	## S13：重看对话要覆盖 talkQueue + 当前 home_scene 的场景限定台词。
-	var queue := desk.graph.char_talk_queue(String(ch.id))
-	var prog := mini(int(desk.graph.talk_prog.get(key, 0)), queue.size())
-	if prog <= 0:
-		return false
-	var d := DialogueDef.new()
-	d.id = "replay_" + String(ch.id)
-	var parts: Array[CharDef] = [ch]
-	d.participants = parts
-	for i in prog:
-		var line := DialogueLineDef.new()
-		line.kind = "say"
-		line.who = ch
-		line.text = String(queue[i])
-		d.script_lines.append(line)
-	return desk.narrative._open_chat(d, [String(ch.id)])
-
-
 func _on_card_activated(key: String) -> void:
 	var n := desk.graph.node(key)
 	if n.is_empty():
@@ -188,6 +158,9 @@ func _on_card_activated(key: String) -> void:
 		_capture_clue_node(key)
 		return
 	if n.kind == "evidence":
+		if String(n.tier) == "ci":
+			## 词卡就是话语的载体：双击整段重播，不推进剧情、不重复掉落。
+			desk.narrative._open_word_speech(id)
 		return
 	if n.kind == "time":
 		## 双击时间节点 = 翻到那一刻，与页眉页签完全一致：只切档，不弹放映卡。
@@ -217,9 +190,22 @@ func _on_card_activated(key: String) -> void:
 	var res := desk.combos.activate(key)
 	if res.is_empty():
 		if n.kind == "char":
-			if _say_next_line(id):
+			## 挂载证言卡的人：双击 = 产出词卡并选中（详情窗显示话语全文）。
+			## 话语全文已由词卡承载，不再走对话窗；没挂词卡的人才按 talkQueue 说下一句。
+			var ch0 := desk.case_def.char_of(id)
+			if ch0 != null and ch0.testimony != null:
+				var tid := String(ch0.testimony.id)
+				var first := not desk.graph.has("evidence", tid)
+				var tkey := desk.graph.capture_evidence(tid, key)
+				desk.canvas._refresh_or_spawn_card(tkey)
+				desk.canvas._relayout()
+				_on_card_selected(tkey)
+				desk.session._commit(before)
+				## 首次拿到词卡就把这段话语播出来；之后再双击人物只产卡、不重播。
+				if first:
+					desk.narrative._open_word_speech(tid)
 				return
-			if desk.narrative._open_monologue(id):
+			if _say_next_line(id):
 				return
 		return
 	_apply_outcome(res, key)
@@ -273,6 +259,8 @@ func _toggle_container(kind: String, id: String) -> void:
 		return
 	var fresh := desk.graph.reveal_container(kind, id)
 	desk.graph.uncollapse(id)
+	## 展开可能记下「纸面提及」的人物（如访客记录里的朱穗 / 傅柏），名册要即时多出这些行。
+	desk.people._refresh_people_win()
 	_apply_hidden()
 	for k in fresh:
 		desk.canvas._spawn_card(String(k))
@@ -522,17 +510,21 @@ func _on_card_combo(tool_key: String, target_key: String) -> void:
 			desk.tec._tec_teach_evidence()
 			desk.tec._tec_teach_recipe()
 			desk._show_toast("获得证据：" + desk.case_def.label_of("evidence", produced))
-		## 反应表命中：除案卷与节点产出外，再用独白把台词面对面说出来。
-		## TEC 的反应归 TEC 窗（分析链路），不要重复弹独白。
+		## 反应表命中：除案卷与节点产出外，再用话语把台词面对面说出来。
+		## TEC 的反应归 TEC 窗（分析链路），不要重复弹话语。
 		var reaction_owner := String(res.get("reaction_owner", ""))
 		if reaction_owner != "" and reaction_owner != "CHARS_TEC":
 			var trigger_id := String(res.get("reaction_trigger", ""))
 			var trigger_label := target_label
 			if trigger_id != "":
 				trigger_label = desk.case_def.label_of(CaseLoader.kind_of_ref(trigger_id), trigger_id)
-			desk.narrative._open_reaction_monologue(reaction_owner, String(res.get("message", "")),
+			desk.narrative._open_reaction_speech(reaction_owner, String(res.get("message", "")),
 				trigger_label)
 		desk.session._commit(before)
+		## 证言卡首次产出：把这段话语当场说出来（重播走双击词卡）。
+		var word_id := String(res.get("testimony_id", ""))
+		if word_id != "" and bool(res.get("testimony_first", false)):
+			desk.narrative._open_word_speech(word_id)
 	else:
 		var msg := String(res.get("message", ""))
 		if msg != "":
@@ -546,6 +538,8 @@ func _on_card_combo(tool_key: String, target_key: String) -> void:
 func _expand_scene(sid: String, show_narr: bool) -> void:
 	var was_explored := desk.graph.explored.has(sid)
 	var fresh := desk.graph.reveal_scene(sid)
+	## 场景正文提到但 debut 不在场的人物只进记录，不建卡；名册即时刷新。
+	desk.people._refresh_people_win()
 	var key := desk.graph.scene_key(sid)
 	var had := desk._cards.has(key)
 	for k in fresh:

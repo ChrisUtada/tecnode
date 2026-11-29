@@ -3,7 +3,7 @@ extends SysWindow
 ## 多人对话窗（对齐 Web `.chat-win` / `11-dialog.js`）：
 ## 390 宽、右上角、逐行打字；有台词的人不在场时停下等，拖人物进来续播。
 
-## 首次完整播放结束（最后一行自然打完 / 独白整段贴出）；补全跳过或中途关闭不发射。
+## 首次完整播放结束（最后一行自然打完）；点击补全跳过或中途关闭不发射。
 signal playback_completed(id: String)
 
 const CHAR_MS := 45.0
@@ -24,15 +24,16 @@ var _hint: Label
 var _cur: TypewriterLabel = null
 var _cur_text := ""
 var _lines_shown := 0
-## 独白 / 反应独白：一次把全部行贴出，不要求玩家逐句点击。
+## 整段贴出：只有数据层测试钩子 `_open_speech` 用。
+## 产品里的多人对话 / 词卡话语 / 反应话语都逐行打字、点击推进。
 var _reveal_all := false
 ## 本次播放是否被「点击补全」跳过了任意一行。跳过过 = 不算首次完整播放。
 var _skipped_any := false
 var _completed_emitted := false
 
 
-## `p_reveal_all`：独白整段直接可见；标题可用 `p_title` 覆盖，
-## 反应独白据此带上「对『某物』的反应」，而普通对话仍走逐行推进。
+## `p_reveal_all`：整段直接可见（仅测试钩子）；标题可用 `p_title` 覆盖，
+## 反应话语据此带上「对『某物』的反应」，其余走逐行打字 + 点击推进。
 func setup_chat(p_entry: DialogueDef, initial_ids: Array, p_case: CaseLoader,
 		p_reveal_all := false, p_title := "") -> void:
 	case_def = p_case
@@ -120,7 +121,7 @@ func _chat_title(entry: DialogueDef, ids: Array) -> String:
 		names.append(case_def.label_of("char", String(id)))
 	var solo := entry != null and entry.participants.size() == 1
 	var when := entry.context_when.id if entry != null and entry.context_when != null else ""
-	var head := "独白 · " if solo else "对话 · "
+	var head := "话语 · " if solo else "对话 · "
 	if when != "":
 		head += case_def.time_label_of(when) + " · "
 	return head + " × ".join(names)
@@ -212,7 +213,7 @@ func _append_line(_line: DialogueLineDef) -> void:
 	_scroll_to_end()
 
 
-## 独白不是“点一下出一句”的对话：构建完就把所有行完整贴出。
+## 整段贴出分支（仅测试钩子）：构建完就把所有行完整贴出。
 ## 同时把 session 推到 done，避免之后点击再走 step 把已显示的行重复追加。
 func _reveal_all_rows() -> void:
 	if session != null:
@@ -229,7 +230,7 @@ func _reveal_all_rows() -> void:
 		var last := _rows[_rows.size() - 1] as Dictionary
 		_cur = last["label"] as TypewriterLabel
 		_cur_text = String(last["text"])
-	## 独白整段贴出 = 完整播放；反应独白没有 drops，不影响。
+	## 整段贴出 = 完整播放；测试钩子专用，产品话语窗靠最后一行自然打完。
 	_emit_completion()
 
 
@@ -362,7 +363,7 @@ func line_count() -> int:
 	return _lines_shown
 
 
-func is_monologue() -> bool:
+func is_speech() -> bool:
 	return _reveal_all
 
 
