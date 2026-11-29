@@ -27,9 +27,9 @@ func _initialize() -> void:
 	## 新标：给 7/4 挂未读，档案行内应显示「新」。
 	g.mark_fresh("time:SCENES_0704")
 	g.mark_fresh("time:SCENES_0602")
-	scene.narrative._refresh_archive_badge()
+	scene.debug.dbg_refresh_archive_badge()
 	check("未读时刻点亮档案图标角标", scene.debug.dbg_archive_new())
-	check("角标节点与状态同步", scene._archive_badge != null and scene._archive_badge.visible)
+	check("角标节点与状态同步", scene.debug.dbg_archive_badge_visible())
 
 	var win: ArchiveWin = scene.debug.dbg_open_archive()
 	await process_frame
@@ -69,7 +69,7 @@ func _initialize() -> void:
 	await process_frame
 	check("全部读过角标熄灭", not scene.debug.dbg_archive_new(),
 		str(scene.debug.dbg_archive_new()))
-	check("角标节点同步熄灭", scene._archive_badge != null and not scene._archive_badge.visible)
+	check("角标节点同步熄灭", not scene.debug.dbg_archive_badge_visible())
 
 	## 档案不再接「收纳」：stored 里没有时刻，也不该有 ARCHIVE 残留。
 	check("时刻不进 stored", not g.stored.has("time:SCENES_0704") and not g.stored.has("time:SCENES_0602"))

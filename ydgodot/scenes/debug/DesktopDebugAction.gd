@@ -264,3 +264,22 @@ func dbg_open_time_card(tid: String) -> void:
 
 func dbg_reanchor_mem(card: MemCard, anchor_key: String) -> void:
 	desk.narrative._anchor_card_to(card, anchor_key)
+
+
+## 同步卡片外壳状态（测试原来直连 desk.canvas._sync_card_shell）。
+func dbg_sync_card_shell(card: NodeCard) -> void:
+	desk.canvas._sync_card_shell(card)
+
+
+## 卡片按下 / 双击激活（测试原来直连 desk.card_ui._on_card_*）。
+func dbg_card_pressed(key: String) -> void:
+	desk.card_ui._on_card_pressed(key)
+
+
+func dbg_card_activated(key: String) -> void:
+	desk.card_ui._on_card_activated(key)
+
+
+## 当前多人话语窗的锚点（测试原来直连 desk.narrative._chat_anchor_key）。
+func dbg_chat_anchor_key() -> String:
+	return desk.narrative._chat_anchor_key

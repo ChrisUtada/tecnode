@@ -177,8 +177,8 @@ func _test_desktop(c: CaseLoader) -> void:
 		scene.debug.dbg_chat_title())
 	check("初始两行参与者已加入", (state["joined"] as Array).size() == 2, str(state["joined"]))
 	check("多人对话固定右上", chat.position == Vector2(858, 58), str(chat.position))
-	check("多人对话不锚定人物", scene.narrative._chat_anchor_key == "",
-		scene.narrative._chat_anchor_key)
+	check("多人对话不锚定人物", scene.debug.dbg_chat_anchor_key() == "",
+		scene.debug.dbg_chat_anchor_key())
 	check("对话窗 390 宽", chat.size.x == 418.0, str(chat.size))
 	check("首行已贴出", int(state["lines"]) == 1 and chat.line_count() == 1, str(state["lines"]))
 	check("打字未完成", chat.is_typing())
@@ -320,8 +320,8 @@ func _test_desktop(c: CaseLoader) -> void:
 	check("重播不重复掉落", scene.graph.logs.size() == logs_before_replay,
 		"%d -> %d" % [logs_before_replay, scene.graph.logs.size()])
 	## 单人话语窗跟随说话人卡：锚点 = 陆珩松，位置贴着它，不固定右上。
-	check("单人话语窗锚点 = 说话人", scene.narrative._chat_anchor_key == "char:CHARS_luhengs",
-		scene.narrative._chat_anchor_key)
+	check("单人话语窗锚点 = 说话人", scene.debug.dbg_chat_anchor_key() == "char:CHARS_luhengs",
+		scene.debug.dbg_chat_anchor_key())
 	var lhs_rect: Rect2 = scene.debug.dbg_card_global("char:CHARS_luhengs")
 	var chat_rect: Rect2 = scene.debug.dbg_chat_rect()
 	var lhs_center: Vector2 = lhs_rect.get_center()

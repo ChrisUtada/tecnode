@@ -233,7 +233,7 @@ func _test_ui() -> void:
 	check("访客记录带出两档已知时刻",
 		scene.debug.dbg_time_known() == ["SCENES_0602", "SCENES_0704"], str(scene.debug.dbg_time_known()))
 	check("新时刻点亮档案图标「新」角标", scene.debug.dbg_archive_new())
-	check("角标节点同步亮起", scene._archive_badge != null and scene._archive_badge.visible)
+	check("角标节点同步亮起", scene.debug.dbg_archive_badge_visible())
 	## 时刻节点自身的「新」角标 / 行内「新」标：打开档案**不清**，点那一行才清。
 	check("新时刻节点带「新」角标",
 		scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704")),
@@ -269,7 +269,7 @@ func _test_ui() -> void:
 		dmb.global_position = Vector2(10.0, 10.0)
 		drow.gui_input.emit(dmb)
 	check("单击档案行发出时刻 id", time_signals == ["SCENES_0602"], str(time_signals))
-	check("单击档案行不开启拖出会话", scene._sdrag_key == "", str(scene._sdrag_key))
+	check("单击档案行不开启拖出会话", scene.debug.dbg_sdrag_key() == "", str(scene.debug.dbg_sdrag_key()))
 	## 档案行与其它收纳窗走同一套 ListRow 外壳：stylebox 自带底部 1px 发丝线，
 	## 不再手搓 ColorRect；末行由 ListRow.panel 的 hairline=false 自动去掉。
 	var first_row := win.find_child("row_SCENES_0704", true, false) as PanelContainer

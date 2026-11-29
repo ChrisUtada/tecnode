@@ -68,13 +68,13 @@ func _initialize() -> void:
 	var gcard: NodeCard = scene.debug.dbg_cards().get(gkey, null)
 	if gcard != null:
 		scene.graph.mark_fresh(gkey)
-		scene.canvas._sync_card_shell(gcard)
+		scene.debug.dbg_sync_card_shell(gcard)
 		check("前提：花园角标亮起", scene.graph.has_unread(gkey))
-		scene.card_ui._on_card_pressed(gkey)
-		scene.card_ui._on_card_activated(gkey)
+		scene.debug.dbg_card_pressed(gkey)
+		scene.debug.dbg_card_activated(gkey)
 		await process_frame
 		check("双击展开后角标不回来", not scene.graph.has_unread(gkey),
 			str(scene.graph.has_unread(gkey)))
-		scene.canvas._sync_card_shell(gcard)
+		scene.debug.dbg_sync_card_shell(gcard)
 		check("双击展开后角标控件仍隐藏", not gcard._badge.visible, str(gcard._badge.visible))
 	_finish()

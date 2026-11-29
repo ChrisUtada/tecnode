@@ -214,6 +214,22 @@ func dbg_archive_new() -> bool:
 	return desk._archive_new
 
 
+## 档案角标节点的实际可见性（测试原来直连 desk._archive_badge）。
+func dbg_archive_badge_visible() -> bool:
+	return desk._archive_badge != null and is_instance_valid(desk._archive_badge) \
+		and desk._archive_badge.visible
+
+
+## 手动触发档案角标刷新（测试原来直连 desk.narrative._refresh_archive_badge）。
+func dbg_refresh_archive_badge() -> void:
+	desk.narrative._refresh_archive_badge()
+
+
+## 是否有正在进行的场景拖出会话（测试原来直连 desk._sdrag_key）。
+func dbg_sdrag_key() -> String:
+	return desk._sdrag_key
+
+
 func dbg_chat() -> ChatWindow:
 	if desk._chat_win != null and is_instance_valid(desk._chat_win):
 		return desk._chat_win

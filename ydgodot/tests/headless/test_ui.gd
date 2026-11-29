@@ -2358,13 +2358,13 @@ func _initialize() -> void:
 	var zkey: String = scene.graph.key_of("char", "CHARS_zs")
 	if not scene.graph.nodes.has(zkey):
 		scene.graph.add_node("char", "CHARS_zs")
-	scene.canvas._spawn_card(zkey)
+	scene.debug.dbg_spawn_card(zkey)
 	await process_frame
 	var zcard: NodeCard = scene.debug.dbg_cards().get(zkey, null) as NodeCard
 	check("朱穗卡已在画布", zcard != null)
 	if zcard != null:
 		zcard.visible = true
-		scene.drag._drop_card_mirror(zcard)
+		scene.debug.dbg_drop_card_mirror(zcard)
 		check("松手收尾不隐藏未登场人物卡", zcard.visible)
 
 	# 批次 5：空闲帧不再每帧进 _process；拖拽 / 布局 / 写盘等待办出现时才唤醒。
