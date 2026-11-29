@@ -19,33 +19,46 @@ func _toggle_archive() -> void:
 	desk._archive_win = ArchiveWin.new()
 	desk._archive_win.name = "archive_win"
 	desk._archive_win.setup_archive(desk.graph, desk.case_def)
-	desk._archive_win.take_requested.connect(_on_archive_take)
+	## 档案是时刻总目录，不是收纳处：行只有「单击 = 切档」，没有拖进拖出。
+	desk._archive_win.time_selected.connect(_on_archive_time_selected)
 	desk._archive_win.closed.connect(func(): desk._archive_win = null)
 	desk._desk.add_child(desk._archive_win)
 	desk.windows._place_z(desk._archive_win, Desktop.ZR_WIN)
 	desk.windows._place_floating_windows()
-	_clear_archive_new()
-	for sid in desk.graph.timeline_known():
-		desk.graph.clear_fresh(desk.graph.scene_key(String(sid)))
+	## 打开档案窗**不清**时刻的 fresh：新解锁的日子靠行内「新」小标被发现，
+	## 点那一行（= 切过去）才算接触，那时才清。与卡片「接触即清」同一规则。
+	_refresh_archive_badge()
 
 
-## 档案里点一行 = 把那一天从档案**取出**、放回画布（不再直接切档；
-## 切档走页眉页签或画布上双击时刻卡）。
-func _on_archive_take(tid: String) -> void:
-	var key := desk.graph.key_of("time", tid)
-	if not desk.graph.take_back(key):
+## 档案图标「新」角标 = 还有未读时刻。与档案行内「新」小标同源：
+## 新解锁的日子亮，切到那一天（点档案行 / 页签）才清。
+func _refresh_archive_badge() -> void:
+	var has_new := false
+	if desk.graph != null:
+		for sid in desk.graph.timeline_known():
+			if desk.graph.has_unread(desk.graph.key_of("time", String(sid))):
+				has_new = true
+				break
+	desk._archive_new = has_new
+	if desk._archive_badge != null and is_instance_valid(desk._archive_badge):
+		desk._archive_badge.visible = has_new
+
+
+## 档案行单击 = 切到那一天，与页眉页签同一口径：只翻页，不弹放映卡。
+## 那一刻的「新」标在切过去时清掉。
+func _on_archive_time_selected(tid: String) -> void:
+	if desk.graph == null:
 		return
-	desk.canvas._spawn_card(key)
-	desk.card_ui._apply_hidden()
-	desk.canvas._relayout()
+	desk.graph.clear_fresh(desk.graph.key_of("time", tid))
+	_select_time(tid, false)
 	_refresh_archive_win()
-	desk._show_toast("「%s」已放回画布" % desk.case_def.time_label_of(tid))
 
 
-## 收纳 / 取出之后同步档案窗清单（窗没开就算了）。
+## 切档 / 档案状态变更后同步档案窗清单与图标角标（窗没开就只刷角标）。
 func _refresh_archive_win() -> void:
 	if desk._archive_win != null and is_instance_valid(desk._archive_win):
 		desk._archive_win.refresh_archive()
+	_refresh_archive_badge()
 
 
 func _try_memory_combo(tool_key: String, target_key: String, before: Dictionary) -> bool:
@@ -109,6 +122,7 @@ func _select_time(tid: String, with_card: bool = true) -> bool:
 	## 主窗时刻标签栏同步：重建页签（新时刻出现时补页签）+ 高亮当前档。
 	if desk._time_tabs != null and is_instance_valid(desk._time_tabs):
 		desk._time_tabs.refresh(tid)
+	_refresh_archive_badge()
 	desk.session._autosave()
 	return true
 
@@ -137,11 +151,11 @@ func _close_time_transients() -> void:
 
 
 ## 把图上已有、但还没上过画布的实体补成卡片；已存在的只刷新（时刻切换不重排）。
-## 时间节点也在其中：它是常驻根，缺卡就补上（位置由 CanvasController._place_time_node 排在时间轴）。
+## 时间节点是数据锚点，不是卡片 —— 它只在档案窗的清单里出现。
 func _sync_cards_for_time() -> void:
 	for key in desk.graph.nodes.keys():
 		var n := desk.graph.node(String(key))
-		if n.is_empty():
+		if n.is_empty() or n.kind == "time":
 			continue
 		if desk._cards.has(String(key)):
 			(desk._cards[String(key)] as NodeCard).refresh()
@@ -495,15 +509,3 @@ func _chat_drop(key: String) -> bool:
 	if n.is_empty():
 		return false
 	return chat.drop_node(n.kind, n.id)
-
-
-func _mark_archive_new() -> void:
-	desk._archive_new = true
-	if desk._archive_badge != null:
-		desk._archive_badge.visible = true
-
-
-func _clear_archive_new() -> void:
-	desk._archive_new = false
-	if desk._archive_badge != null:
-		desk._archive_badge.visible = false

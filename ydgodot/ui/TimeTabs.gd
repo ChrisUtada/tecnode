@@ -3,8 +3,10 @@ extends Control
 ## 案件主窗的浏览器式时刻标签栏，Win95 方角风格。挂在 case_win.bar 内。
 ## 每个页签是自绘 TimeTab（不用嵌套 Button——那会让元素堆在左上角）。
 ##
-## 数据源实时取 desk.graph.timeline_known()。关闭 × 只移除视图页签，不改图数据；
-## 从档案再次选择该时刻时，refresh(selected) 会重开该页签。
+## 数据源是「玩家实际打开过的时刻」（_opened），不是 graph.timeline_known()：
+## 已知 / 探索过某一天 ≠ 打开过那一天，旧版一切档就把所有已知时刻全列出来，
+## 既不符合浏览器式标签的直觉，也一次占满页眉。
+## 关闭 × 从 _opened 移除视图页签，不改图数据；再次切回该档时 refresh 会重开。
 
 signal tab_pressed(time_id: String)
 signal tab_closed(time_id: String)
@@ -26,8 +28,10 @@ var interactive := false
 
 var _bar: HBoxContainer
 var _selected_id: String = GraphState.PRESENT_TIME
-## 用户主动关掉的时刻页签（本地视图状态，不写图数据）。
-var _closed: Dictionary = {}
+## 打开过的时刻页签（本地视图状态，不写图数据）。
+## 只有 refresh(selected) 会把 selected 加进来：切档 / 点节点 / 点页签各算一次打开；
+## 剧情探索但没切过去的日子不会自动出现在这里。
+var _opened: Dictionary = {}
 
 
 func setup(p_desk: Desktop, p_case: CaseLoader) -> void:
@@ -67,10 +71,16 @@ func rebuild() -> void:
 		_bar.remove_child(c)
 		c.queue_free()
 	var ids: Array = [GraphState.PRESENT_TIME]
-	if desk != null and desk.graph != null:
-		for sid in desk.graph.timeline_known():
-			if not _closed.has(String(sid)):
-				ids.append(String(sid))
+	## 按案件里的日期顺序排；_opened 里若有案例外的 id，补在后面保证不丢页签。
+	if case_def != null:
+		for sid in case_def.memory_scene_ids():
+			var id := String(sid)
+			if id != GraphState.PRESENT_TIME and _opened.has(id):
+				ids.append(id)
+	for id in _opened.keys():
+		var tid := String(id)
+		if tid != GraphState.PRESENT_TIME and not ids.has(tid):
+			ids.append(tid)
 	var w := _tab_width(ids.size())
 	for i in ids.size():
 		_bar.add_child(_make_tab(String(ids[i]), w, i == 0))
@@ -101,24 +111,29 @@ func set_selected(tid: String) -> void:
 			t.set_selected(t.time_id == tid)
 
 
-## 关闭页签：只记本地视图状态。若关的是当前页签，宿主切回「现在」。
+## 关闭页签：只改本地视图状态。若关的是当前页签，宿主切回「现在」。
 func _close_tab(tid: String) -> void:
 	if tid == GraphState.PRESENT_TIME:
 		return
-	_closed[tid] = true
+	_opened.erase(tid)
 	tab_closed.emit(tid)
 	rebuild()
 
 
-## 外部切时刻后调用：若目标时刻曾被关闭，自动重开该页签（档案可再次打开）；
-## 然后同步选中态。始终 rebuild——此时页签数少（≤几个），开销可忽略。
+## 只登记一个已打开页签，不改选中态（供测试与「开签但不切档」的路径使用）。
+func open_tab(tid: String) -> void:
+	if tid == "" or tid == GraphState.PRESENT_TIME:
+		return
+	_opened[tid] = true
+	rebuild()
+
+
+## 外部切时刻后调用：把目标时刻记为「已打开」，再重建并同步选中态。
+## 关掉的页签一旦重新切回就会重开（剧情 / 档案 / 画布节点都算）。
+## 始终 rebuild——页签数少，开销可忽略。
 func refresh(selected: String = "") -> void:
-	if selected != "" and _closed.has(selected):
-		_closed.erase(selected)
-	if desk != null and desk.graph != null:
-		for sid in desk.graph.timeline_known():
-			if _closed.has(String(sid)) and String(sid) == selected:
-				_closed.erase(String(sid))
+	if selected != "" and selected != GraphState.PRESENT_TIME:
+		_opened[selected] = true
 	rebuild()
 	if selected != "":
 		set_selected(selected)

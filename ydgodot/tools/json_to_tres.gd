@@ -369,6 +369,7 @@ func _fill_memory(r: Resource, d: Dictionary) -> void:
 	r.set("title", String(d.get("title", "")))
 	r.set("script_lines", _script(d.get("script", [])))
 	r.set("drops_evidence", _evidence_refs(d.get("dropsEvidence", [])))
+	r.set("after", String(d.get("after", "")))
 
 
 func _fill_dialogue(r: Resource, d: Dictionary) -> void:

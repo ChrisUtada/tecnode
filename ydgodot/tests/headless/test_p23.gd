@@ -222,20 +222,21 @@ func _test_ui() -> void:
 	await process_frame
 	check("访客记录带出两档已知时刻",
 		scene.debug.dbg_time_known() == ["SCENES_0602", "SCENES_0704"], str(scene.debug.dbg_time_known()))
-	check("新时刻点亮档案「新」角标", scene.debug.dbg_archive_new())
+	check("新时刻点亮档案图标「新」角标", scene.debug.dbg_archive_new())
+	check("角标节点同步亮起", scene._archive_badge != null and scene._archive_badge.visible)
+	## 时刻节点自身的「新」角标 / 行内「新」标：打开档案**不清**，点那一行才清。
+	check("新时刻节点带「新」角标",
+		scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704")),
+		str(scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704"))))
 
 	var win: ArchiveWin = scene.debug.dbg_open_archive()
 	await process_frame
 	check("档案窗打开", win != null and is_instance_valid(win))
-	check("打开档案即清角标", not scene.debug.dbg_archive_new())
-	check("档案初始为空（时刻都还在画布上）", win.rows_info().is_empty(),
-		str(win.rows_info().size()))
-	## 收两档进档案 → 清单按日期倒序（7/4 在 6/2 之上），行尾是「取出」。
-	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0704"))
-	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0602"))
-	win.refresh_archive()
+	check("打开档案不清时刻 fresh", scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704")))
+	check("打开档案窗不清图标角标", scene.debug.dbg_archive_new())
+	## 已解锁时刻自动入档；清单按日期倒序（7/4 在 6/2 之上）。
 	var rows: Array = win.rows_info()
-	check("收纳后档案两档", rows.size() == 2, str(rows.size()))
+	check("档案直接列出已解锁两档", rows.size() == 2, str(rows.size()))
 	check("已获得时刻倒序（7/4 在 6/2 之上）", rows.size() == 2
 		and String(rows[0]["id"]) == "SCENES_0704" and String(rows[1]["id"]) == "SCENES_0602")
 	check("行标题是日期", rows.size() == 2 and String(rows[0]["label"]) == "7月4日",
@@ -243,24 +244,49 @@ func _test_ui() -> void:
 	check("时刻简介含地点与人物", rows.size() == 2
 		and String(rows[1]["sub"]).contains("植物学家的花园")
 		and String(rows[1]["sub"]).contains("傅柏"), String(rows[1]["sub"]) if rows.size() == 2 else "")
-	check("行尾是「取出」", rows.size() == 2 and String(rows[0]["status"]) == "取出",
-		str(rows[0]["status"]) if rows.size() == 2 else "")
-	var first_row := win.find_child("row_SCENES_0704", true, false) as Control
-	var sep: ColorRect = null
-	if first_row != null:
-		sep = first_row.get_node_or_null("sep") as ColorRect
-	var sep_ok := sep != null and sep.size.y == 1.0 and sep.offset_left == 8.0 \
-		and sep.offset_right == -8.0 and sep.color.is_equal_approx(TecTheme.edge(0.18))
-	check("D2 档案行间 1px 发丝线（左右缩进 8px）", sep_ok,
-		"null" if sep == null else str(sep.size) + " / " + str(sep.position))
-	var last_row := win.find_child("row_SCENES_0602", true, false) as Control
-	check("D2 档案末行不拖尾线", last_row != null and last_row.get_node_or_null("sep") == null)
-	## 取回画布 → 清单清空
-	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0704"))
-	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0602"))
-	win.refresh_archive()
-	check("取出后档案清空", win.rows_info().is_empty(), str(win.rows_info().size()))
-
+	check("行内「新」标亮着", rows.size() == 2 and bool(rows[0]["unread"]) and bool(rows[1]["unread"]), str(rows))
+	## 点 6/2 那一行：切档会带出那天的人物，但不该提前带出 7/4 才登场的朱穗，
+	## 后面的「6/2 首次放映 / 朱穗不出现」断言才能照常成立。
+	var drow := win.find_child("row_SCENES_0602", true, false) as Control
+	check("档案行不是按钮", drow != null and not (drow is Button))
+	## 单击 = 切档，整行发 time_selected(tid)；不进拖出会话（没有幽灵预览）。
+	var time_signals: Array = []
+	win.time_selected.connect(func(tid: String): time_signals.append(tid))
+	if drow != null:
+		var dmb := InputEventMouseButton.new()
+		dmb.button_index = MOUSE_BUTTON_LEFT
+		dmb.pressed = true
+		dmb.global_position = Vector2(10.0, 10.0)
+		drow.gui_input.emit(dmb)
+	check("单击档案行发出时刻 id", time_signals == ["SCENES_0602"], str(time_signals))
+	check("单击档案行不开启拖出会话", scene._sdrag_key == "", str(scene._sdrag_key))
+	## 档案行与其它收纳窗走同一套 ListRow 外壳：stylebox 自带底部 1px 发丝线，
+	## 不再手搓 ColorRect；末行由 ListRow.panel 的 hairline=false 自动去掉。
+	var first_row := win.find_child("row_SCENES_0704", true, false) as PanelContainer
+	var first_shell := first_row.get_child(0) as HBoxContainer if first_row != null else null
+	var first_sb := first_row.get_theme_stylebox("panel") as StyleBoxFlat if first_row != null else null
+	check("D2 档案行 = 底部 1px 发丝线（不再手搓 ColorRect）",
+		first_row != null and first_row.custom_minimum_size.y == 30.0
+		and first_shell != null and first_shell.get_child(0) is VBoxContainer
+		and first_shell.get_node_or_null("unread") is Label
+		and first_sb != null and first_sb.border_width_bottom == 1,
+		"null" if first_sb == null else str(first_row.custom_minimum_size) + " / " + str(first_sb.border_width_bottom))
+	check("D2 档案发丝线左右缩进 8px",
+		first_sb != null and first_sb.expand_margin_left == -8.0 and first_sb.expand_margin_right == -8.0)
+	var last_row := win.find_child("row_SCENES_0602", true, false) as PanelContainer
+	var last_sb := last_row.get_theme_stylebox("panel") as StyleBoxFlat if last_row != null else null
+	check("D2 档案末行不拖尾线", last_sb != null and last_sb.border_width_bottom == 0)
+	## 点过的那一天「新」熄灭，另一天不动。
+	await process_frame
+	await process_frame
+	rows = win.rows_info()
+	check("点过的档「新」熄灭", rows.size() == 2 and not bool(rows[1]["unread"]), str(rows))
+	check("没点的档「新」仍在", rows.size() == 2 and bool(rows[0]["unread"]), str(rows))
+	check("还有未读档，图标角标仍亮", scene.debug.dbg_archive_new())
+	## 档案行已经切到 6/2；先回现在档，下面再走一次首次进档（放映卡断言需要）。
+	check("档案切档已到 6/2", scene.debug.dbg_time() == "SCENES_0602", scene.debug.dbg_time())
+	check("回现在档", scene.debug.dbg_set_time("present"))
+	await process_frame
 	check("切到 6/2", scene.debug.dbg_set_time("SCENES_0602"))
 	await process_frame
 	check("graph.time 切到 6/2", scene.debug.dbg_time() == "SCENES_0602", scene.debug.dbg_time())
@@ -338,8 +364,10 @@ func _test_ui() -> void:
 
 	var win2: ArchiveWin = scene.debug.dbg_open_archive()
 	await process_frame
-	check("再开档案不重新亮角标", not scene.debug.dbg_archive_new())
-	check("未收纳的档不出现在档案清单", win2 != null and win2.rows_info().is_empty())
+	check("切过的档再开档案不重新亮「新」",
+		not scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0602")))
+	check("再开档案仍列出两个时刻", win2 != null and win2.rows_info().size() == 2,
+		str(win2.rows_info().size()) if win2 != null else "null")
 	check("回现在档", scene.debug.dbg_set_time("present"))
 	await process_frame
 	check("回到现在档", scene.debug.dbg_time() == "present")

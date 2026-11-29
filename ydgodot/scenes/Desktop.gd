@@ -250,9 +250,9 @@ var _pending_detail := false
 var _detail_full_once := false
 var dialogues: DialogueSystem = null
 var _archive_btn: Button = null
+## 档案图标「新」角标：还有未读时刻时亮，与档案行内「新」标同源（切到那一天才清）。
 var _archive_badge: PanelContainer = null
 var _archive_new := false
-var _suppress_archive_new := false
 var _last_ending_id := ""
 var _flash_supply_note := false
 var _save: SaveSystem = null

@@ -506,14 +506,14 @@ func _initialize() -> void:
 	for did in ids:
 		if not whitelist.has(String(did)):
 			stray.append(did)
-	check("K5 落点 id 全部在白名单内（档案已升级为时刻收纳落点）", stray.is_empty(), str(stray))
-	check("K5 档案图标是时刻收纳落点", ids.has("archive-icon"), str(ids))
+	check("K5 落点 id 全部在白名单内", stray.is_empty(), str(stray))
+	check("K5 档案图标仍是落点（用于拒收说明）", ids.has("archive-icon"), str(ids))
 	var icons_all := true
 	for need in ["bag-dock", "clue-icon", "tec-dock", "infer-icon"]:
 		if not ids.has(need):
 			icons_all = false
 	check("四个桌面图标落点都在表里", icons_all, str(ids))
-	# K5：拖场景到档案图标不再「前往」，但仍要拦住并说明原因。
+	# K5：档案是时刻总目录，不接收任何拖入，但仍要拦住并说明原因。
 	var goto_icon := scene.get_node("desk/icons/icon_goto") as Control
 	if goto_icon != null and goto_icon.visible:
 		scene.debug.dbg_hide_toast()
@@ -523,7 +523,7 @@ func _initialize() -> void:
 			scene.debug.dbg_handle_card_drop(k_goto, goto_icon.get_global_rect().get_center()))
 		check("K5 档案拒收不改探索状态",
 			(scene.debug.dbg_state()["explored"] as Array) == before_explored)
-		check("K5 档案拒收给 warning toast（只收时刻节点）",
+		check("K5 档案拒收给 warning toast（档案是时刻目录）",
 			scene.debug.dbg_toast_text().contains("档案") and scene.debug.dbg_toast_text().contains("时刻"),
 			scene.debug.dbg_toast_text())
 
@@ -2350,6 +2350,22 @@ func _initialize() -> void:
 		check("G6 普通结局后显示已记录 X/Y 与真名",
 			scene.debug.dbg_goal().text.contains("已记录") and scene.debug.dbg_goal().text.contains("真名"),
 			scene.debug.dbg_goal().text)
+
+	## 回归：当前档未登场的人物卡（朱穗 debut=0704），松手收尾不该把它隐藏。
+	## 旧版 _drop_card_mirror 无条件重算 visible_node()，拖一下就像人没了。
+	scene.debug.dbg_set_time(GraphState.PRESENT_TIME)
+	await process_frame
+	var zkey: String = scene.graph.key_of("char", "CHARS_zs")
+	if not scene.graph.nodes.has(zkey):
+		scene.graph.add_node("char", "CHARS_zs")
+	scene.canvas._spawn_card(zkey)
+	await process_frame
+	var zcard: NodeCard = scene.debug.dbg_cards().get(zkey, null) as NodeCard
+	check("朱穗卡已在画布", zcard != null)
+	if zcard != null:
+		zcard.visible = true
+		scene.drag._drop_card_mirror(zcard)
+		check("松手收尾不隐藏未登场人物卡", zcard.visible)
 
 	# 批次 5：空闲帧不再每帧进 _process；拖拽 / 布局 / 写盘等待办出现时才唤醒。
 	scene.debug.dbg_settle_idle()

@@ -62,11 +62,18 @@ func _test_desktop() -> void:
 	check("双击左抽屉：访客记录卡出现", scene.debug.dbg_cards().has("loc:SCENES_fkjl"),
 		str(scene.debug.dbg_cards().keys()))
 
+	## 访客记录走的是通用 loc 卡口径（双击 = 展开容器），没有专属操作分支。
+	## 它在抽屉展开时已被标记 explored，所以这里不会再弹一次叙事卡，
+	## 与其它场景卡「首次展开才弹叙事」的规则一致。
 	scene.debug.dbg_activate("loc:SCENES_fkjl")
 	await process_frame
 	check("双击访客记录：两档时刻已知",
 		scene.debug.dbg_time_known() == ["SCENES_0602", "SCENES_0704"],
 		str(scene.debug.dbg_time_known()))
+	## 时刻的「新」标只在档案行内，打开档案窗不清。
+	check("新时刻带「新」标",
+		scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704")),
+		str(scene.graph.has_unread(scene.graph.key_of("time", "SCENES_0704"))))
 	check("新时刻点亮档案「新」角标", scene.debug.dbg_archive_new())
 
 	var win: ArchiveWin = scene.debug.dbg_open_archive()
@@ -75,18 +82,20 @@ func _test_desktop() -> void:
 	if win == null or not is_instance_valid(win):
 		return
 	var rows: Array = win.rows_info()
-	check("档案初始为空（时刻都在画布上）", rows.is_empty(), str(rows.size()))
-	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0704"))
-	scene.graph.archive_store(scene.graph.key_of("time", "SCENES_0602"))
-	win.refresh_archive()
-	rows = win.rows_info()
-	check("收纳后档案两档", rows.size() == 2, str(rows.size()))
+	## 时刻发现即入档，不再需要「收进档案」这个动作。
+	check("档案直接列出两档", rows.size() == 2, str(rows.size()))
 	if rows.size() >= 2:
 		check("第一行是 7月4日", String(rows[0]["label"]) == "7月4日", str(rows[0]))
 		check("第二行是 6月2日", String(rows[1]["label"]) == "6月2日", str(rows[1]))
-	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0704"))
-	scene.graph.take_back(scene.graph.key_of("time", "SCENES_0602"))
-	win.refresh_archive()
+		check("两档行内都带「新」标", bool(rows[0]["unread"]) and bool(rows[1]["unread"]), str(rows))
+	## 单击 6/2 行 = 切档 + 清那一天的「新」标。
+	check("点档案行切到 6/2", win.press_time("SCENES_0602"))
+	await process_frame
+	await process_frame
+	check("切到 6/2", scene.graph.time == "SCENES_0602", scene.graph.time)
+	rows = win.rows_info()
+	check("点过的档「新」熄灭", rows.size() == 2 and not bool(rows[1]["unread"]), str(rows))
+	check("回到现在档继续后续断言", scene.debug.dbg_set_time("present"))
 
 	# S6：切到 7/4 放映卡时镜头对焦到发生地点（花园），对齐 Web applyTimeNow。
 	scene.debug.dbg_set_time("SCENES_0704")

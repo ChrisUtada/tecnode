@@ -367,7 +367,10 @@ func _new_runtime() -> void:
 	if desk._archive_win != null and is_instance_valid(desk._archive_win):
 		desk._archive_win.queue_free()
 	desk._archive_win = null
-	desk.narrative._clear_archive_new()
+	## 关案卷 = 角标熄灭；下次开局由 _spawn_card 按未读时刻重新点亮。
+	desk._archive_new = false
+	if desk._archive_badge != null and is_instance_valid(desk._archive_badge):
+		desk._archive_badge.visible = false
 	if desk._matrix_win != null and is_instance_valid(desk._matrix_win):
 		desk.matrix._restore_matrix_occlusion()
 		desk._matrix_win.queue_free()

@@ -60,15 +60,6 @@ func _open_card_context(key: String, at_global: Vector2) -> void:
 		_on_card_pin_toggled(key)
 		_close_card_context())
 	col.add_child(pin)
-	## 时刻卡：右键也能收进档案（拖到左侧「档案」图标是另一条路）。
-	if n.kind == "time" and desk.graph != null and not desk.graph.stored.has(key):
-		var stow := TecTheme.button("收进档案")
-		stow.name = "ctx_archive"
-		stow.custom_minimum_size = Vector2(104, 26)
-		stow.pressed.connect(func():
-			desk.drag._store_into_archive(key)
-			_close_card_context())
-		col.add_child(stow)
 	var detail := TecTheme.button("查看详情")
 	detail.name = "ctx_detail"
 	detail.custom_minimum_size = Vector2(104, 26)
@@ -199,9 +190,10 @@ func _on_card_activated(key: String) -> void:
 	if n.kind == "evidence":
 		return
 	if n.kind == "time":
-		## 双击时间节点 = 展开那一刻：切档 + 放出该档的放映卡。
-		## （页眉页签是「翻页」，只切档；节点是「打开」，带记忆窗，语义不同。）
-		desk.narrative._select_time(id)
+		## 双击时间节点 = 翻到那一刻，与页眉页签完全一致：只切档，不弹放映卡。
+		## 放映卡只由剧情首次进档 / 回忆组合等叙事路径负责放出，
+		## 玩家主动点节点或页签都只是「翻页」，避免同一动作两种结果。
+		desk.narrative._select_time(id, false)
 		return
 	if n.kind == "loc":
 		# Web dblclick：场景若带命令（SCENES[id].commands），双击先跑 commands[0]，

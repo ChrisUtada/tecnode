@@ -165,8 +165,12 @@ func _restore_nodes(raw_nodes: Dictionary) -> void:
 			continue
 		ns.key = key
 		var where := ns.stored_in
-		if where != "":
+		## 旧档兼容：时刻曾有「收进档案」的 ARCHIVE 收纳态，现已改为时刻总目录
+		## （发现即入档、没有收纳动作）。读档时丢掉这份残留，节点本身保留。
+		if where != "" and where != GraphState.ARCHIVE:
 			graph.stored[key] = where
+		elif where == GraphState.ARCHIVE:
+			ns.stored_in = ""
 		if ns.captured:
 			graph.captured[ns.id] = true
 		graph.nodes[key] = ns

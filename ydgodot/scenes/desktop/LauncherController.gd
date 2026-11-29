@@ -296,8 +296,13 @@ func _build_map_badge() -> void:
 	desk._map_badge = _make_badge(desk._map_btn, "map_badge", "已关闭")
 
 
+## 档案图标「新」角标：亮 = 档案里有未读时刻。初始隐藏，
+## 由 NarrativeController._refresh_archive_badge() 按 graph 状态点亮。
 func _build_archive_badge() -> void:
 	desk._archive_badge = _make_badge(desk._archive_btn, "archive_badge", "新")
+	desk._archive_badge.visible = false
+	if desk.narrative != null:
+		desk.narrative._refresh_archive_badge()
 
 
 func _refresh_app_icons() -> void:

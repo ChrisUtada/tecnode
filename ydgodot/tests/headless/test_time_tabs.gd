@@ -27,10 +27,15 @@ func _initialize() -> void:
 	check("单标签时标签条隐藏", not tabs.is_strip_visible())
 	check("单标签时原标题可见", title0 != null and title0.visible)
 
-	# 造两个时刻 → 标签条显示，页签是自绘 TimeTab（不是嵌套 Button）
-	_make_known(scene, "SCENES_0704")
-	_make_known(scene, "SCENES_0602")
+	## 只探索过、没打开过的时刻不该冒出页签（旧版取 timeline_known 会全列）。
+	scene.graph.explored["SCENES_0705"] = true
+	scene.graph.add_node("time", "SCENES_0705")
 	tabs.rebuild()
+	check("探索未打开不冒页签", tabs.tab_count() == 1, str(tabs.tab_count()))
+
+	# 打开两个时刻 → 标签条显示，页签是自绘 TimeTab（不是嵌套 Button）
+	_make_known(scene, "SCENES_0704", tabs)
+	_make_known(scene, "SCENES_0602", tabs)
 	await process_frame
 	check("三标签时标签条显示", tabs.is_strip_visible(), str(tabs.tab_count()))
 	check("三标签时原标题隐藏", title0 == null or not title0.visible)
@@ -66,9 +71,16 @@ func _initialize() -> void:
 	check("重回后页签重开", strip.get_node_or_null("tab_SCENES_0704") != null)
 	var reopened := strip.get_node_or_null("tab_SCENES_0704") as TimeTab
 	check("重开页签选中态", reopened != null and reopened.selected)
+
+	## 双击画布上的时间卡 = 翻页，与页签同一口径：只切档，不弹放映卡。
+	scene.debug.dbg_activate("time:SCENES_0602")
+	await process_frame
+	check("双击时间卡切到 6/2", scene.graph.time == "SCENES_0602", scene.graph.time)
+	check("双击时间卡不弹放映卡", scene.get_node_or_null("desk/mem_card") == null)
 	_finish()
 
 
-func _make_known(scene: Control, tid: String) -> void:
+func _make_known(scene: Control, tid: String, tabs: TimeTabs) -> void:
 	scene.graph.explored[tid] = true
 	scene.graph.add_node("time", tid)
+	tabs.open_tab(tid)

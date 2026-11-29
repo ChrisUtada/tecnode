@@ -64,7 +64,6 @@ func _rebuild_from_graph(fit_camera := false) -> void:
 	if was_analyzing:
 		desk._log("撤销 / 读档取消了进行中的 TEC 分析", "warn")
 		desk._show_toast("已取消进行中的 TEC 分析", true)
-	desk._suppress_archive_new = true
 	var alive := {}
 	_last_rebuild_stats = {"reused": 0, "spawned": 0, "despawned": 0}
 	for raw_key in desk.graph.nodes.keys():
@@ -87,10 +86,7 @@ func _rebuild_from_graph(fit_camera := false) -> void:
 		if not alive.has(String(key)):
 			_despawn_card(String(key))
 			_last_rebuild_stats["despawned"] += 1
-	desk._suppress_archive_new = false
 	desk.card_ui._apply_hidden()
-	## S9：撤销 / 读档后按当前图重新补档案「新」角标，而不是一律清掉。
-	_refresh_archive_new_from_graph()
 	## S16：读档后 fresh 已被消费；未读节点用 unread 再补一次入场 pop。
 	_replay_unread_pops(fresh_before)
 	## S10：卡片全部重建后，推演桌布的遮挡淡出必须重算。
@@ -111,15 +107,6 @@ func _rebuild_from_graph(fit_camera := false) -> void:
 		_fit_cards()
 	desk.session._update_case_chrome()
 	desk.launcher._refresh_app_icons()
-
-
-func _refresh_archive_new_from_graph() -> void:
-	desk.narrative._clear_archive_new()
-	for raw_key in desk.graph.nodes.keys():
-		var n := desk.graph.node(String(raw_key))
-		if n.kind == "time" and desk.graph.has_unread(String(raw_key)):
-			desk.narrative._mark_archive_new()
-			return
 
 
 func _replay_unread_pops(skip: Dictionary) -> void:
@@ -294,11 +281,14 @@ func _spawn_card(key: String) -> NodeCard:
 	var n := desk.graph.node(key)
 	if n.is_empty():
 		return null
+	## 时间不做画布卡片：时刻只在档案窗的清单里（数据节点仍留在 graph.nodes，
+	## 供 timeline_known / spawn_mem_cast / 登场门控使用），这里一律不建卡。
 	if n.kind == "time":
-		## 时间节点也上画布（档案窗仍是备用入口）。它和其它节点一样参与布局、
-		## 能被拖动，只是永远可见（always_visible）——切到哪一档都留在画布上。
-		if not desk._suppress_archive_new and desk.graph.has_unread(key):
-			desk.narrative._mark_archive_new()
+		## 新时刻的 fresh 在 reveal_scene 里已置位；这里顺手点亮档案图标角标。
+		## 每次 expand / 组合 / 读档重建都会经过，所以角标始终跟随未读时刻。
+		if desk.narrative != null:
+			desk.narrative._refresh_archive_badge()
+		return null
 	var w := GraphState.SCENE_W if GraphState.is_scene_kind(n.kind) else GraphState.ENT_W
 	var h := GraphState.SCENE_H if GraphState.is_scene_kind(n.kind) else GraphState.ENT_H
 	var card := NodeCard.new()

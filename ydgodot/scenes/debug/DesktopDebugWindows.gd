@@ -197,6 +197,7 @@ func dbg_archive_press(tid: String) -> bool:
 	return desk._archive_win.press_time(tid)
 
 
+## 档案图标「新」角标是否亮（与 desk._archive_badge.visible 同步）。
 func dbg_archive_new() -> bool:
 	return desk._archive_new
 

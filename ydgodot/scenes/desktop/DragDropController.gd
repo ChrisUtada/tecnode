@@ -276,7 +276,10 @@ func _drop_card_mirror(card: NodeCard) -> void:
 		desk._card_mirror = null
 	if card != null and is_instance_valid(card):
 		card.set_ghost(false)
-		card.visible = desk.graph.visible_node(desk.graph.node(card.card_key))
+		## 可见性不在这里重算：拖起时可见的卡，松手后仍应可见。
+		## 旧版无条件调用 visible_node() 会把「当前档未登场」的人物卡
+		## （如 debut=0704 的朱穗在「现在」档）在松手瞬间隐藏，看似拖丢。
+		## 收纳 / 切档 / 取回的可见性由各自路径的 _apply_hidden() 统一负责。
 		## TidyFeel：松手在原卡上叠加落定反馈（角度回弹 + 挤压 + 轻震 + 音效接口）。
 		## 必须与 set_ghost(false) 之后调用，避免 alpha 与入场 pop 抢 scale。
 		card.play_land_feedback()
@@ -550,13 +553,9 @@ func _dispatch_drop(key: String, target_id: String, _at_global: Vector2, source:
 			else:
 				_restash_to(key, GraphState.LEDGER, label)
 		"archive-icon", "archive-win":
-			## 档案只收时刻节点；别的节点拖上来给出说明，不能穿透。
-			if kind != "time":
-				_reject_drop("「档案」只收时刻节点。场景双击展开，物 / 人 / 证各有自己的去处。")
-			elif source != "canvas":
-				_reject_drop("「%s」已经在「档案」里了。" % label)
-			else:
-				_store_into_archive(key)
+			## 档案是时刻总目录：所有已解锁的日子自动列在里面，没有「拖进去」这个动作。
+			## 任何节点拖上来都给出说明，不能穿透当成落在画布上。
+			_reject_drop("「档案」按日期列出所有去过的时刻，点一行即可切换；不需要拖入。")
 		"tec-dock", "tec-avatar", "tec-chip":
 			if kind == "evidence":
 				_reject_drop(desk.people._evidence_tec_message(tier))
@@ -656,19 +655,6 @@ func _store_into(where: String, key: String) -> void:
 	desk.card_ui._apply_hidden()
 	_refresh_storage_wins()
 	desk._show_toast("「%s」收进「%s」" % [n.label, target_name])
-	desk.session._commit(before)
-
-
-## 把时刻卡收进档案（画布 → 档案）。收纳只改 `stored`，不删图数据，
-## 所以页眉页签、档案清单都能照常列出这一天。
-func _store_into_archive(key: String) -> void:
-	var n := desk.graph.node(key)
-	var before := desk._save.snapshot()
-	if not desk.graph.archive_store(key):
-		return
-	desk.card_ui._apply_hidden()
-	desk.narrative._refresh_archive_win()
-	desk._show_toast("「%s」收进「档案」" % n.label)
 	desk.session._commit(before)
 
 

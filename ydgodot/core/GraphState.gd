@@ -638,6 +638,32 @@ func char_now_met(id: String) -> bool:
 	return sid != "" and explored.has(sid)
 
 
+## 某条回忆是否已解锁：after 为空 = 始终可见；
+## 否则 after 指向的场景已展开（explored）或证据已捕获（captured）才算解锁。
+func memory_unlocked(m: MemoryDef) -> bool:
+	if m == null or m.after.is_empty():
+		return true
+	var cond := m.after
+	return bool(explored.get(cond, false)) or bool(captured.get(cond, false))
+
+
+## 人物在某一档是否已推进到「可以现身」：该档所有关于他的回忆都还锁着 ⇒ 不现身。
+## 任一条解锁即现身（同一人物同档可能有多条回忆，不能因一条未解锁就藏掉）。
+## present 档不查——那是「现在」这张桌面，不受回忆解锁约束。
+func char_revealed_at(id: String, t: String = "") -> bool:
+	var when := t if t != "" else time
+	if when == PRESENT_TIME:
+		return true
+	var any_mem := false
+	for m in case_def.memories_for(when):
+		if m.who == null or m.who.id != id:
+			continue
+		any_mem = true
+		if memory_unlocked(m):
+			return true
+	return not any_mem
+
+
 ## 综合可见（时间 × 空间 × 登场）：渲染 / 交互 / 聚焦一律认这一个。
 func visible_node(n: NodeState) -> bool:
 	if n.is_empty() or hidden.has(n.key) or stored.has(n.key):
@@ -653,6 +679,8 @@ func visible_node(n: NodeState) -> bool:
 	if n.kind == "char":
 		var id := n.id
 		if not char_debuted(id):
+			return false
+		if not char_revealed_at(id):
 			return false
 		if not visible_now(n):
 			return false
