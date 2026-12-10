@@ -235,6 +235,9 @@ func _fill_item(r: Resource, d: Dictionary) -> void:
 	r.set("label", String(d.get("label", "")))
 	r.set("desc", String(d.get("desc", "")))
 	r.set("content", String(d.get("content", "")))
+	## 详情窗「状态：」零件段的两种说法（缺零件 / 装齐）；不写就按规则推导。
+	r.set("missing_parts_text", String(d.get("missingPartsText", "")))
+	r.set("installed_parts_text", String(d.get("installedPartsText", "")))
 	r.set("baggable", bool(d.get("baggable", true)))
 	r.set("toggle_light", bool(d.get("toggleLight", false)))
 	r.set("needs_lit_to_use", bool(d.get("needsLitToUse", false)))

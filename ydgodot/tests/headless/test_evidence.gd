@@ -361,7 +361,29 @@ func _test_glyph() -> void:
 	## 真实状态：唱机装上零件后详情要显示「已装上」，不随静态提示一起被删。
 	var changer_state: String = "" if detail == null else detail._status_text(
 		scene.graph.node(scene.graph.key_of("item", "ITEMS_changji")), "item")
-	check("唱机详情保留装上态", changer_state.contains("已装上"), changer_state)
+	## 顺序：`missing_parts_text` / `installed_parts_text` 可手写，默认才是「待装上 / 已装上」，
+	## 所以这里只要求「装了之后这一段还报着唱针」，不锁死具体措辞。
+	check("唱机详情保留装上态", changer_state.contains("唱针"), changer_state)
+	## 两格文案都能手写：缺零件 / 装齐 各管一种情形（ItemDef.missing_parts_text / installed_parts_text）。
+	var cdef: ItemDef = scene.case_def.item_of("ITEMS_changji")
+	var cnode: NodeState = scene.graph.node(scene.graph.key_of("item", "ITEMS_changji"))
+	if detail != null and cdef != null and not cnode.is_empty():
+		var keep_missing: String = cdef.missing_parts_text
+		var keep_done: String = cdef.installed_parts_text
+		cdef.missing_parts_text = ""
+		cdef.installed_parts_text = ""
+		check("装齐后默认说法含「已装上」", detail._status_text(cnode, "item").contains("已装上"),
+			detail._status_text(cnode, "item"))
+		cdef.installed_parts_text = "唱针已装好"
+		check("装齐后可用手写文案", detail._status_text(cnode, "item").contains("唱针已装好"),
+			detail._status_text(cnode, "item"))
+		cnode.installed.erase("ITEMS_cz")
+		cdef.missing_parts_text = "缺唱针"
+		check("缺零件时可手写文案", detail._status_text(cnode, "item").contains("缺唱针"),
+			detail._status_text(cnode, "item"))
+		cnode.installed["ITEMS_cz"] = true
+		cdef.missing_parts_text = keep_missing
+		cdef.installed_parts_text = keep_done
 	check("详情窗证状态不显示来源", detail != null
 		and not detail._status_text(scene.graph.node(wm), "evidence").contains("所得")
 		and not detail._status_text(scene.graph.node(wm), "evidence").contains("证 · "),

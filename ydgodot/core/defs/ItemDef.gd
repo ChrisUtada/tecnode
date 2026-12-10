@@ -8,6 +8,14 @@ extends Resource
 @export var label: String = ""
 @export_multiline var desc: String = ""
 @export_multiline var content: String = ""
+## 详情窗「状态：」里**零件那一段**的两种说法 —— 物品状态唯一的变化源头通常是
+## 「还缺零件 / 零件已装齐」，所以拆成两格，各管一种情形：
+##   · missing_parts_text：还没装齐时显示（默认「待装上 唱针」）
+##   · installed_parts_text：装齐之后显示（默认「已装上 唱针」）
+## 写 `%s` 表示把零件名填进去；不带 `%s` 就整段照抄（例：`缺唱针` / `唱针已装好`）。
+## 两格都留空 = 全部按默认推导。
+@export var missing_parts_text: String = ""
+@export var installed_parts_text: String = ""
 ## 是否可以放进「物品」窗。容器应显式关掉（默认开，普通物品不用逐条勾）。
 @export var baggable: bool = true
 

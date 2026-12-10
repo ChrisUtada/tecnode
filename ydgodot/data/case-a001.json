@@ -318,6 +318,8 @@
 	"ITEMS_changji": {
 	  "label": "唱机",
 	  "desc": "唱机上的唱针不知所踪，一盘黑胶被安装在唱盘上。在唱机的底座上，有一个钥匙孔，如果有合适的钥匙，应该可以打开它。",
+	  "missingPartsText": "唱针未装上",
+	  "installedPartsText": "已安装唱针",
 	  "commands": [
 		{
 		  "type": "useItem",

@@ -260,28 +260,49 @@ func _status_text(n: NodeState, kind: String) -> String:
 	var st: Array = []
 	if it.toggle_light:
 		st.append("已点亮" if n.lit else "未点亮")
-	var fitted: Array = []
-	for k in _installed(n).keys():
-		fitted.append(_case.label_of("item", String(k)))
-	if not fitted.is_empty():
-		st.append("已装上 " + "、".join(fitted))
-	var need: Array = []
+	## 零件段：`commands[].requires` 列过的零件决定这一段的说法 ——
+	## 没装齐用 missing_parts_text（默认「待装上 X」），装齐了用 installed_parts_text（默认「已装上 X」）。
+	## 两格都能在 ItemDef 里手写，所以「缺唱针 / 唱针已装好」这种状态切换不用改代码。
+	var required: Array = []
 	for cmd in it.commands:
 		if not (cmd is UseItemCommandDef):
 			continue
-		var uc := cmd as UseItemCommandDef
-		if uc.requires.is_empty():
-			continue
-		for pid in uc.requires:
+		for pid in (cmd as UseItemCommandDef).requires:
 			var rid := String(pid.id) if pid != null else ""
-			if rid != "" and not _installed(n).has(rid) and not need.has(rid):
-				need.append(rid)
-	if not need.is_empty():
-		var names: Array = []
-		for rid in need:
-			names.append(_case.label_of("item", String(rid)))
-		st.append("待装上 " + "、".join(names))
+			if rid != "" and not required.has(rid):
+				required.append(rid)
+	if not required.is_empty():
+		var missing: Array = []
+		for rid in required:
+			if not _installed(n).has(rid):
+				missing.append(rid)
+		if not missing.is_empty():
+			st.append(_parts_segment(it.missing_parts_text, missing, "待装上 "))
+		else:
+			st.append(_parts_segment(it.installed_parts_text, required, "已装上 "))
+	else:
+		## 没有 requires 的物品：装上什么就报什么（历史口径）。
+		var fitted: Array = []
+		for k in _installed(n).keys():
+			fitted.append(_case.label_of("item", String(k)))
+		if not fitted.is_empty():
+			st.append("已装上 " + "、".join(fitted))
 	return " · ".join(st)
+
+
+## 零件那一段：模板留空走默认前缀；带 `%s` 就把零件名列表填进去；
+## 不带 `%s`（如「缺唱针」）就整段照抄，忽略零件名。
+func _parts_segment(tpl: String, ids: Array, prefix: String) -> String:
+	var names: Array = []
+	for rid in ids:
+		names.append(_case.label_of("item", String(rid)))
+	var joined := "、".join(names)
+	var text := tpl.strip_edges()
+	if text == "":
+		return prefix + joined
+	if text.contains("%s"):
+		return text.replace("%s", joined)
+	return text
 
 
 func _mem_narr(id: String, kind: String) -> String:

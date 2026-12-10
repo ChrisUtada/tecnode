@@ -106,6 +106,26 @@ func _test_time_nodes(c: CaseLoader) -> void:
 
 
 func _test_visibility(c: CaseLoader) -> void:
+	## 回归（用户报）：容器卡点掉「新」角标后双击展开，角标又冒出来。
+	## 复刻路径 = 节点已上画布但还没展开（开局 mark_fresh 的那张卡）→ 点掉 → 展开。
+	var gbadge := GraphState.new(c)
+	var gkey := gbadge.add_node("loc", "SCENES_garden").key
+	gbadge.mark_fresh(gkey)
+	gbadge.clear_fresh(gkey)
+	check("先摘掉场景卡角标", not gbadge.has_unread(gkey))
+	gbadge.reveal_container("loc", "SCENES_garden")
+	check("场景：点掉角标后展开不重新点亮", not gbadge.has_unread(gkey))
+	var gbadge2 := GraphState.new(c)
+	var ikey := gbadge2.add_node("item", "ITEMS_fkjl").key
+	gbadge2.mark_fresh(ikey)
+	gbadge2.clear_fresh(ikey)
+	gbadge2.reveal_container("item", "ITEMS_fkjl")
+	check("物品容器：点掉角标后展开不重新点亮", not gbadge2.has_unread(ikey))
+	## 但「刚建出来的」容器仍要亮 —— 角标不能整体失效。
+	var gbadge3 := GraphState.new(c)
+	gbadge3.reveal_container("loc", "SCENES_garden")
+	check("首次展开的容器仍亮角标", gbadge3.has_unread(gbadge3.scene_key("SCENES_garden")))
+
 	var g := GraphState.new(c)
 	g.reveal_scene("SCENES_garden")
 	g.reveal_container("item", "ITEMS_fkjl")

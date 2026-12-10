@@ -232,8 +232,10 @@ func _apply_reaction(hit: Dictionary, owner_key: String) -> Dictionary:
 	if scene_id != "" and case_def.scene_of(scene_id) != null:
 		var scene_existed := graph.has("loc", scene_id)   # normalize 会把时刻 id 归到 time
 		var sn := graph.add_node("loc", scene_id)
-		graph.mark_fresh(sn.key)
+		## 同 reveal_scene / reveal_container：已存在的场景不再补「新」角标
+		## —— 玩家可能刚点掉它，再点亮一次就变成「清不掉」。
 		if not scene_existed:
+			graph.mark_fresh(sn.key)
 			graph.link(owner_key, sn.key, "cond")
 		reveal.append(sn.key)
 
