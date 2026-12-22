@@ -46,11 +46,18 @@ PALETTE_FILE = "ui/TecTheme.gd"
 SKIP_DIRS = {"addons", ".git", ".godot"}
 
 # C-D：三层体系的常量和材质色文件域。
-REQUIRED_CONSTANTS = {"SPOT_ACCENT", "MAT_FLAME", "MAT_EMBER", "MAT_DUST", "MAT_ASH", "MAT_PLANT"}
-MATERIAL_CONSTANTS = {"MAT_FLAME", "MAT_EMBER", "MAT_DUST", "MAT_ASH", "MAT_PLANT"}
+REQUIRED_CONSTANTS = {
+    "SPOT_ACCENT", "MAT_FLAME", "MAT_EMBER", "MAT_DUST", "MAT_ASH", "MAT_PLANT",
+    "MAT_THREAD", "MAT_THREAD_DARK", "MAT_THREAD_HI",
+}
+MATERIAL_CONSTANTS = {
+    "MAT_FLAME", "MAT_EMBER", "MAT_DUST", "MAT_ASH", "MAT_PLANT",
+    "MAT_THREAD", "MAT_THREAD_DARK", "MAT_THREAD_HI",
+}
 # 材质色只允许出现在画布 / 特效 / 内容容器相关文件；铬件（窗、按钮、页眉）引用即报错。
 MATERIAL_ALLOWED = (
     "scenes/cards/",
+    "scenes/canvas/",
     "scenes/windows/GardenWin.gd",
     "scenes/windows/MemCard.gd",
     "ui/effects/",

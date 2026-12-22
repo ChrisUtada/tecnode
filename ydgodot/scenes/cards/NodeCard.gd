@@ -679,6 +679,11 @@ func visual_rect() -> Rect2:
 	return Rect2(position + Vector2(PAD, PAD), Vector2(_w, _h))
 
 
+## 卡片正文矩形（不含外圈 PAD；与 visual_center 同一坐标系）。
+func card_rect() -> Rect2:
+	return Rect2(position + Vector2(PAD, PAD), Vector2(_w, _h))
+
+
 func visual_center() -> Vector2:
 	return position + Vector2(PAD + _w * 0.5, PAD + _h * 0.5)
 

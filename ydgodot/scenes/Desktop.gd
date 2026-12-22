@@ -148,6 +148,8 @@ var _ui_built := false
 var _stage: Control
 var _card_layer: Control
 var _edge_layer: EdgeLayer
+## 连线钉点层（墨色钉眼）：排在 `_card_layer` 所有卡片之后，盖在卡面上。
+var _pin_layer: PinLayer
 ## 拖动时的幽灵连线提升层：画在桌布根、所有系统窗之上（画布内的边仍留在 stage）。
 var _drag_line: EdgeLayer
 var _view_k := 1.0

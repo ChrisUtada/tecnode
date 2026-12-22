@@ -466,21 +466,25 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	var had_edge := false
-	var edge_start := drop_card.visual_center()
+	var drop_rect0 := drop_card.card_rect()
 	for raw in edges_bag._segments:
 		var seg0: Dictionary = raw
-		if (seg0["a"] as Vector2).is_equal_approx(edge_start) \
-			or (seg0["b"] as Vector2).is_equal_approx(edge_start):
+		var p0a: Vector2 = seg0["a"]
+		var p0b: Vector2 = seg0["b"]
+		if (drop_rect0.grow(0.6).has_point(p0a) and not drop_rect0.grow(-0.6).has_point(p0a)) \
+			or (drop_rect0.grow(0.6).has_point(p0b) and not drop_rect0.grow(-0.6).has_point(p0b)):
 			had_edge = true
 			break
 	check("收纳前物品有连线", had_edge)
 	_release(drop_card, bag_icon.get_global_rect().get_center())
-	var drop_center := drop_card.visual_center()
+	var drop_rect1 := drop_card.card_rect()
 	var stale_edge := false
 	for raw in edges_bag._segments:
 		var seg1: Dictionary = raw
-		if (seg1["a"] as Vector2).is_equal_approx(drop_center) \
-			or (seg1["b"] as Vector2).is_equal_approx(drop_center):
+		var p1a: Vector2 = seg1["a"]
+		var p1b: Vector2 = seg1["b"]
+		if (drop_rect1.grow(0.6).has_point(p1a) and not drop_rect1.grow(-0.6).has_point(p1a)) \
+			or (drop_rect1.grow(0.6).has_point(p1b) and not drop_rect1.grow(-0.6).has_point(p1b)):
 			stale_edge = true
 			break
 	check("收进物品后旧连线立即断开", not stale_edge)
@@ -540,30 +544,96 @@ func _initialize() -> void:
 		check("拖到推演图标：证归位", scene.graph.stored.has(clue_card.card_key)
 			or scene.graph.matrix_ids().size() > 0, str(scene.debug.dbg_state()["matrix_ids"]))
 
-	# 6) 连线：实体边必须真的画出来（旧版画布一根线都没有）
+	# 6) 连线：实体边必须真的画出来（旧版画布一根线都没有）——现在是红色毛线（材质色）
 	var edges: EdgeLayer = scene.get_node_or_null("desk/case_win/body/stage/cards/edges") as EdgeLayer
 	check("连线层存在且画了线", edges != null and edges.segment_count() > 0,
 		str(edges.segment_count()) if edges != null else "null")
 	var edge_style := EdgeLayer.STYLE
-	check("C2 已连通边：1px 实线",
-		float(edge_style["entity"]["width"]) == 1.0
-			and float(edge_style["move"]["width"]) == 1.0
+	check("红毛线已连通边：3.5px 实线（主色）",
+		float(edge_style["entity"]["width"]) == EdgeLayer.THREAD_W
+			and float(edge_style["move"]["width"]) == EdgeLayer.THREAD_W
 			and float(edge_style["move"]["dash"]) == 0.0
-			and (edge_style["move"]["color"] as Color).is_equal_approx(TecTheme.INK),
+			and float(edge_style["move"]["shade"]) == 1.0
+			and EdgeLayer.THREAD_MAIN.is_equal_approx(TecTheme.MAT_THREAD)
+			and EdgeLayer.THREAD_DARK.is_equal_approx(TecTheme.MAT_THREAD_DARK)
+			and EdgeLayer.THREAD_HI.is_equal_approx(TecTheme.MAT_THREAD_HI),
 		str(edge_style["move"]))
-	check("C2 可连未试边：1px 灰线",
-		float(edge_style["cond"]["width"]) == 1.0
+	check("红毛线可连未试边：同款淡化（34%）",
+		float(edge_style["cond"]["width"]) == EdgeLayer.THREAD_W
 			and float(edge_style["cond"]["dash"]) == 0.0
-			and (edge_style["cond"]["color"] as Color).is_equal_approx(TecTheme.EDGE_UNTRIED),
+			and float(edge_style["cond"]["alpha"]) > 0.25
+			and float(edge_style["cond"]["alpha"]) < 0.4,
 		str(edge_style["cond"]))
-	check("C2 试过未成边：1px 虚线",
-		float(edge_style["tried"]["width"]) == 1.0
+	check("红毛线试过未成边：断口小段 + 压暗",
+		float(edge_style["tried"]["width"]) == EdgeLayer.THREAD_W
 			and float(edge_style["tried"]["dash"]) > 0.0
-			and (edge_style["tried"]["color"] as Color).is_equal_approx(TecTheme.EDGE_TRIED),
+			and float(edge_style["tried"]["gap"]) > 0.0
+			and float(edge_style["tried"]["shade"]) < 1.0,
 		str(edge_style["tried"]))
-	check("C2 拖动线：2px 实线 + 箭头",
-		EdgeLayer.GHOST_WIDTH == 2.0 and EdgeLayer.GHOST_ARROW > 0.0,
+	check("红毛线拖动线：4px 实线 + 箭头",
+		EdgeLayer.GHOST_WIDTH > EdgeLayer.THREAD_W and EdgeLayer.GHOST_ARROW > 0.0,
 		"%s / %s" % [EdgeLayer.GHOST_WIDTH, EdgeLayer.GHOST_ARROW])
+
+	# 6a) 钉点：每根线两端各一枚，落在卡片边框上，同边多线彼此错开
+	var pin_layer: PinLayer = scene.debug.dbg_pin_layer()
+	var pins: Array = pin_layer.pins() if pin_layer != null else []
+	check("钉点层存在且每根线两端各有钉点",
+		pin_layer != null and pins.size() == edges.segment_count() * 2,
+		"%d 钉 / %d 线" % [pins.size(), edges.segment_count()])
+	var card_rects: Array = []
+	for k in _cards().keys():
+		var c := _cards()[k] as NodeCard
+		if c != null and c.visible:
+			card_rects.append(c.card_rect())
+	var off_border := 0
+	var seen_pins := {}
+	for raw in pins:
+		var p: Vector2 = (raw as Dictionary)["pos"]
+		var on_edge := false
+		for raw_r in card_rects:
+			var rr := raw_r as Rect2
+			if rr.grow(0.6).has_point(p) and not rr.grow(-0.6).has_point(p):
+				on_edge = true
+				break
+		if not on_edge:
+			off_border += 1
+		seen_pins["%.2f,%.2f" % [p.x, p.y]] = true
+	check("钉点都落在卡片边框上（不在卡片中心）", pins.size() > 0 and off_border == 0, "off=%d" % off_border)
+	check("同边多线钉点彼此错开（无重叠）", seen_pins.size() == pins.size(),
+		"%d 唯一 / %d 总数" % [seen_pins.size(), pins.size()])
+
+	# 6b) 毛线几何（headless 下 _draw 不跑，走 dbg 接缝验三角带 / UV / 四态）
+	var el := EdgeLayer.new()
+	var g_ent := el.dbg_thread_geometry(Vector2(0, 0), Vector2(300, 40), "entity", 1.0)
+	var g_pts: PackedVector2Array = g_ent["pts"]
+	var g_uvs: PackedVector2Array = g_ent["uvs"]
+	var g_idx: PackedInt32Array = g_ent["idx"]
+	check("毛线带：每采样点 2 顶点、每段 2 三角形",
+		g_pts.size() == (EdgeLayer.SEGMENTS + 1) * 2
+			and g_idx.size() == EdgeLayer.SEGMENTS * 6
+			and g_uvs.size() == g_pts.size(),
+		"%d 顶点 / %d 索引" % [g_pts.size(), g_idx.size()])
+	# 屏幕恒定线宽：一对左右顶点的距离 = THREAD_W / zoom
+	var w1 := g_pts[0].distance_to(g_pts[1])
+	var g_low := el.dbg_thread_geometry(Vector2(0, 0), Vector2(300, 40), "entity", 0.62)
+	var lp: PackedVector2Array = g_low["pts"]
+	var w2 := lp[0].distance_to(lp[1]) * 0.62
+	check("毛线宽 3.5px 且按 zoom 反补",
+		absf(w1 - EdgeLayer.THREAD_W) < 0.01 and absf(w2 - EdgeLayer.THREAD_W) < 0.01,
+		"1x=%.3f / 0.62x=%.3f" % [w1, w2])
+	check("毛线 UV：横向 ±1、纵向弧长递增",
+		absf(g_uvs[0].x + 1.0) < 0.001 and absf(g_uvs[1].x - 1.0) < 0.001
+			and g_uvs[g_uvs.size() - 1].y > g_uvs[0].y + 100.0,
+		"u=%.1f..%.1f v=%.1f..%.1f" % [g_uvs[0].x, g_uvs[1].x, g_uvs[0].y, g_uvs[g_uvs.size() - 1].y])
+	var g_cond := el.dbg_thread_geometry(Vector2(0, 0), Vector2(300, 40), "cond", 1.0)
+	var c_cols: PackedColorArray = g_cond["cols"]
+	check("毛线 cond 顶点透明度 ≈ 34%", absf(c_cols[0].a - 0.34) < 0.001, str(c_cols[0]))
+	var g_tried := el.dbg_thread_geometry(Vector2(0, 0), Vector2(300, 40), "tried", 1.0)
+	var t_cols: PackedColorArray = g_tried["cols"]
+	check("毛线 tried 切成多段且整条压暗",
+		int(g_tried["runs"]) > 1 and (g_tried["pts"] as PackedVector2Array).size() > 2
+			and absf(t_cols[0].r - 0.68) < 0.001 and absf(t_cols[0].g - 0.68) < 0.001,
+		"runs=%d shade=%.2f" % [int(g_tried["runs"]), t_cols[0].r])
 
 	# 7) 滚轮 = 以光标为锚连续缩放（0.45~2.0，×1.12）
 	var k0: float = scene.debug.dbg_view_k()

@@ -17,6 +17,9 @@ var _fresh_spawns: Array = []
 var _last_rebuild_stats := {"reused": 0, "spawned": 0, "despawned": 0}
 ## F1：分帧力导向作业。用 preload 而不是依赖全局 class_name，避免缓存未生成时无头装载失败。
 const ForceLayoutScript = preload("res://core/ForceLayout.gd")
+## 毛线钉点：同一条边上的钉位离边角至少这么远；上缘中点留给「新」角标的空档半宽。
+const PIN_MARGIN := 14.0
+const PIN_AVOID_HALF := 18.0
 
 
 ## 按当前图状态重建所有卡片（撤销 / 续档共用）
@@ -204,6 +207,8 @@ func _apply_view() -> void:
 	## 会被纸纹底吃成「虚线」。补偿后屏幕上仍是 1.3px（见 EdgeLayer.set_zoom）。
 	if desk._edge_layer != null and is_instance_valid(desk._edge_layer):
 		desk._edge_layer.set_zoom(desk._view_k)
+	if desk._pin_layer != null and is_instance_valid(desk._pin_layer):
+		desk._pin_layer.set_zoom(desk._view_k)
 	_apply_lod()
 	_reanchor_mem_card()
 	desk.drag._sync_card_mirror(null)
@@ -312,6 +317,9 @@ func _spawn_card(key: String) -> NodeCard:
 	card.context_requested.connect(desk.card_ui._open_card_context)
 	card.spring_finished.connect(desk.drag._on_card_spring_finished)
 	desk._card_layer.add_child(card)
+	# 钉点层永远压在卡片之上：新卡追加到末尾后把它挪回最后。
+	if desk._pin_layer != null and is_instance_valid(desk._pin_layer):
+		desk._card_layer.move_child(desk._pin_layer, desk._card_layer.get_child_count() - 1)
 	desk._cards[key] = card
 	_fresh_spawns.append(key)
 	## 新卡上画布时立刻对齐当前倍率，否则缩小状态下新出现的卡会带着「完整两行」出现
@@ -390,7 +398,8 @@ func _repaint_edges() -> void:
 	if desk._edge_layer == null or desk.graph == null:
 		return
 	var focus_sel := desk._selected if (desk._opt_focus and desk._selected != "" and desk.graph.nodes.has(desk._selected)) else ""
-	var segs: Array = []
+	# 先收集所有可见连线（实体边 + tried 边），再统一算两端钉点 / 排布。
+	var raw_list: Array = []
 	for e in desk.graph.edges:
 		var a := String(e.get("a", ""))
 		var b := String(e.get("b", ""))
@@ -401,9 +410,9 @@ func _repaint_edges() -> void:
 		# 拖动中本卡被镜像隐藏（Web 也 `visibility:hidden` 原件）—— 边照常画
 		if not _edge_card_shown(ca, a) or not _edge_card_shown(cb, b):
 			continue
-		segs.append({
+		raw_list.append({
 			"id": "e:" + a + ">" + b + "|" + String(e.get("rel", "entity")),
-			"a": ca.visual_center(), "b": cb.visual_center(),
+			"ka": a, "kb": b, "ca": ca, "cb": cb,
 			"kind": String(e.get("rel", "entity")),
 			"dim": focus_sel != "" and a != focus_sel and b != focus_sel,
 			"alpha": minf(_edge_card_alpha(ca), _edge_card_alpha(cb)),
@@ -419,13 +428,147 @@ func _repaint_edges() -> void:
 			continue
 		if not _edge_card_shown(ca, pair[0]) or not _edge_card_shown(cb, pair[1]):
 			continue
-		segs.append({
+		raw_list.append({
 			"id": "t:" + raw,
-			"a": ca.visual_center(), "b": cb.visual_center(), "kind": "tried",
+			"ka": pair[0], "kb": pair[1], "ca": ca, "cb": cb,
+			"kind": "tried",
 			"dim": focus_sel != "" and pair[0] != focus_sel and pair[1] != focus_sel,
 			"alpha": minf(_edge_card_alpha(ca), _edge_card_alpha(cb)),
 		})
-	desk._edge_layer.set_segments(segs)
+	var pinned := _pin_edges(raw_list)
+	if desk._pin_layer != null and is_instance_valid(desk._pin_layer):
+		desk._pin_layer.set_pins(pinned["pins"])
+	desk._edge_layer.set_segments(pinned["segs"])
+
+
+## 把每条线的两端从「卡片中心」改算成卡片边框上的钉点：
+##   1. 每端按「本卡中心 → 对方卡中心」方向落到最先碰到的那条边（上 / 右 / 下 / 左）；
+##   2. 同一张卡同一条边上的多个端点按自然位置排序后沿边错开（上缘避开「新」角标）；
+##   3. 线的端点就是钉点；pins 交给 PinLayer 画墨色钉眼（透明度 / 明暗跟随所在连线）。
+## 返回 {segs: [...], pins: [{pos, alpha}]}。
+func _pin_edges(raw_list: Array) -> Dictionary:
+	var ends: Array = []   # 每根线 2 个端点，顺序 [线0.a, 线0.b, 线1.a, ...]
+	for i in raw_list.size():
+		var r: Dictionary = raw_list[i]
+		var ra: Rect2 = (r["ca"] as NodeCard).card_rect()
+		var rb: Rect2 = (r["cb"] as NodeCard).card_rect()
+		var c_a := ra.position + ra.size * 0.5
+		var c_b := rb.position + rb.size * 0.5
+		ends.append(_pin_end(String(r["ka"]), ra, c_a, c_b, String(r["kind"]), float(r["alpha"]), i, 0))
+		ends.append(_pin_end(String(r["kb"]), rb, c_b, c_a, String(r["kind"]), float(r["alpha"]), i, 1))
+	# 分组（卡 + 边）→ 按自然坐标排序 → 沿边排点
+	var groups := {}
+	for e in ends:
+		var gk := String(e["key"]) + "|" + String(e["side"])
+		if not groups.has(gk):
+			groups[gk] = []
+		(groups[gk] as Array).append(e)
+	for gk in groups.keys():
+		var arr: Array = groups[gk]
+		arr.sort_custom(func(x, y): return float(x["coord"]) < float(y["coord"]))
+		var first: Dictionary = arr[0]
+		var rect: Rect2 = first["rect"]
+		var side := String(first["side"])
+		var horizontal := side == "top" or side == "bottom"
+		var length := rect.size.x if horizontal else rect.size.y
+		var origin := rect.position.x if horizontal else rect.position.y
+		var coords: Array = []
+		for e in arr:
+			coords.append(float(e["coord"]) - origin)
+		var slots := _side_slots(length, coords, side == "top")
+		for j in arr.size():
+			arr[j]["pos"] = _pin_point(rect, side, float(slots[j]))
+	# 汇总：pins（钉眼）与 segs（线的端点 = 钉点）
+	var pins: Array = []
+	for e in ends:
+		var st: Dictionary = EdgeLayer.STYLE.get(String(e["kind"]), EdgeLayer.STYLE["entity"])
+		var pa := clampf(float(e["alpha"]) * float(st["shade"]), 0.0, 1.0)
+		pins.append({"pos": e["pos"], "alpha": pa})
+	var segs: Array = []
+	for i in raw_list.size():
+		var r: Dictionary = raw_list[i]
+		segs.append({
+			"id": r["id"],
+			"a": ends[i * 2]["pos"],
+			"b": ends[i * 2 + 1]["pos"],
+			"kind": r["kind"],
+			"dim": r["dim"],
+			"alpha": r["alpha"],
+		})
+	return {"segs": segs, "pins": pins}
+
+
+## 单一端的落边：沿「本卡中心 → 对方卡中心」方向，挑最先穿过的那条边，并算出边上的自然坐标。
+func _pin_end(key: String, rect: Rect2, c_self: Vector2, c_other: Vector2,
+		kind: String, alpha: float, edge_index: int, end: int) -> Dictionary:
+	var c := rect.position + rect.size * 0.5
+	var hw := rect.size.x * 0.5
+	var hh := rect.size.y * 0.5
+	var d := c_other - c_self
+	if d.length_squared() < 1e-6:
+		d = Vector2.RIGHT
+	var side := ""
+	var coord := 0.0
+	if absf(d.x) * hh >= absf(d.y) * hw:
+		side = "right" if d.x >= 0.0 else "left"
+		coord = c_self.y + clampf(d.y / maxf(absf(d.x), 0.001) * hw, -hh, hh)
+	else:
+		side = "bottom" if d.y >= 0.0 else "top"
+		coord = c_self.x + clampf(d.x / maxf(absf(d.y), 0.001) * hh, -hw, hw)
+	return {"key": key, "rect": rect, "side": side, "coord": coord,
+		"kind": kind, "alpha": alpha, "idx": edge_index, "end": end, "pos": c}
+
+
+## 同一条边上 n 根线的钉位（沿边坐标，相对边起点）。coords 已按自然位置升序。
+##   n == 1：用自然落点（夹进边距；上缘避开中点角标）；
+##   n >  1：均分到边距之间，上缘额外把中点 ±PIN_AVOID_HALF 让给「新」角标。
+func _side_slots(length: float, coords: Array, avoid_center: bool) -> Array:
+	var n := coords.size()
+	if n <= 0:
+		return []
+	var lo := minf(PIN_MARGIN, length * 0.5)
+	var hi := maxf(length - PIN_MARGIN, lo + 0.001)
+	var mid := length * 0.5
+	if n == 1:
+		var c := clampf(float(coords[0]), lo, hi)
+		if avoid_center and absf(c - mid) < PIN_AVOID_HALF:
+			c = mid - PIN_AVOID_HALF if c <= mid else mid + PIN_AVOID_HALF
+			c = clampf(c, lo, hi)
+		return [c]
+	# 可用区间：上缘把中点空档挖掉，其余边整条可用
+	var spans: Array = []
+	if avoid_center and length > (PIN_AVOID_HALF * 2.0 + PIN_MARGIN * 2.0):
+		spans.append(Vector2(lo, mid - PIN_AVOID_HALF))
+		spans.append(Vector2(mid + PIN_AVOID_HALF, hi))
+	else:
+		spans.append(Vector2(lo, hi))
+	var total := 0.0
+	for sp in spans:
+		total += maxf((sp as Vector2).y - (sp as Vector2).x, 0.0)
+	var out: Array = []
+	var left := n
+	for si in spans.size():
+		var sp: Vector2 = spans[si]
+		var k := left
+		if si < spans.size() - 1:
+			k = clampi(int(round(float(n) * maxf(sp.y - sp.x, 0.0) / maxf(total, 0.001))), 0, left)
+		left -= k
+		for j in k:
+			out.append(lerpf(sp.x, sp.y, (float(j) + 1.0) / (float(k) + 1.0)))
+	return out
+
+
+## 边上的 slot 坐标 → 世界坐标的钉点。
+func _pin_point(rect: Rect2, side: String, slot: float) -> Vector2:
+	match side:
+		"top":
+			return Vector2(rect.position.x + slot, rect.position.y)
+		"bottom":
+			return Vector2(rect.position.x + slot, rect.position.y + rect.size.y)
+		"left":
+			return Vector2(rect.position.x, rect.position.y + slot)
+		_:
+			return Vector2(rect.position.x + rect.size.x, rect.position.y + slot)
 
 
 ## 「前往」（Web gotoScene）：确保场景卡在画布上，镜头平移居中并选中它

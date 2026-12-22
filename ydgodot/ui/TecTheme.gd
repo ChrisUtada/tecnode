@@ -170,6 +170,14 @@ const MAT_EMBER := Color("8a4a2a")    # 余烬 / 焦痕
 const MAT_DUST := Color("c9c4b8")     # 灰尘 / 陈旧纸面
 const MAT_ASH := Color("7a7a74")      # 灰烬
 const MAT_PLANT := Color("5a7a5c")    # 植物 / 生长
+## ── 红线（节点连线的毛线）───────────────────────────────────────────────────
+## 材质色 · 世界的样貌：画布上连接两张卡的毛线。三档 = 绳体的暗股 / 主色 / 亮股，
+## 由 `ui/shaders/thread.gdshader` 混出圆柱明暗与绞股纹。
+## **刻意避开警示朱** `SPOT_DANGER`（c0392b）：毛线红更偏砖、更压暗一档，
+## 与「错误 / 核准印章」的朱色同屏不混；只出现在画布连线，不涂任何铬件。
+const MAT_THREAD := Color("b5322a")       # 主色（已连通的红毛线）
+const MAT_THREAD_DARK := Color("7e1f1c")  # 暗股（绞股凹槽 / 左暗边）
+const MAT_THREAD_HI := Color("d9544a")    # 亮股（右侧受光面的高光）
 
 ## ── 回忆态（P4 起**不再做旧纸**）──────────────────────────────────────────────
 ## 原来是四档暖米黄（`#e2deca → #ccc7ad`），代表「这张卡来自过去」。
@@ -250,6 +258,12 @@ static func white(a: float) -> Color:
 
 static func black(a: float) -> Color:
 	return Color(0, 0, 0, a)
+
+
+## 灰度明暗乘子（顶点色用）：毛线 shader 把顶点色 rgb 当明暗乘子、a 当总透明度。
+## 不是调色板的一部分 —— 写 `tint(0.68, 1.0)` 表示「把这档颜色整体压到 68%」。
+static func tint(g: float, a: float) -> Color:
+	return Color(g, g, g, a)
 
 
 static var _font: FontFile = null

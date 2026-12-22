@@ -96,6 +96,10 @@ func _build_case_window() -> void:
 	desk._edge_layer = EdgeLayer.new()
 	desk._edge_layer.name = "edges"
 	desk._card_layer.add_child(desk._edge_layer)
+	# 钉点层：要盖在卡片之上，所以每次 spawn 新卡后都由 CanvasController 把它挪回末尾。
+	desk._pin_layer = PinLayer.new()
+	desk._pin_layer.name = "pins"
+	desk._card_layer.add_child(desk._pin_layer)
 	desk._drag_line = EdgeLayer.new()
 	desk._drag_line.name = "drag_edges"
 	desk._desk.add_child(desk._drag_line)

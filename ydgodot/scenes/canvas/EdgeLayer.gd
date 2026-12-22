@@ -1,29 +1,41 @@
 class_name EdgeLayer
 extends Control
-## 画布连线（Web `paintEdges()` 的 Godot 版）。
+## 画布连线（Web `paintEdges()` 的 Godot 版）—— **红色毛线**（材质色，TecTheme.MAT_THREAD*）。
 ##
-## C2 图例（一处实现，四种状态）：
-##   已连通/已探索：1px 实线（INK）—— entity / move
-##   可连未试：    1px 灰线（EDGE_UNTRIED = edge(0.3)）—— cond
-##   试过未成：    1px 虚线（EDGE_TRIED）—— tried
-##   拖动中：      2px 实线 + 末端箭头（ghost）
+## 四态（一处实现；靠线型 + 明暗 + 透明度冗余区分，不单靠颜色）：
+##   已连通/已探索：3.5px 主红毛线实线 —— entity / move
+##   可连未试：    同款毛线，透明度 34% —— cond
+##   试过未成：    4px 实 / 4px 空的断口小段，整条压暗 68% —— tried
+##   拖动中：      4px 主红毛线 + 末端箭头（ghost）
 ##
-## 形状：二次贝塞尔，中点抬升 `min(70, |dx| × 0.16)`（Web 的 `Q` 控制点）。
-## Godot 没有 SVG path，用 24 段采样；虚线按弧长手工切段。
+## 画法：每条边生成一条「法线 × 弧长」UV 的三角带，交给 `ui/shaders/thread.gdshader`
+## 做圆柱明暗 + 绞股斜纹（第 1 步不含纤维 / 毛边）。几何仍来自 24 段采样的二次贝塞尔，
+## 中点抬升 `min(70, |dx| × 0.16)`（Web 的 `Q` 控制点）。
 ##
 ## 坐标：**world 空间**（与卡片同一坐标系）。本层挂在 `_card_layer` 里、排在卡片之前，
-## 于是平移 / 缩放自动跟随，不需要每帧换算屏幕坐标。
+## 于是平移 / 缩放自动跟随，不需要每帧换算屏幕坐标。线宽与虚线节奏都按 1/k 反补，
+## 屏幕上恒为 3.5px / 4+4px。
 
 const SEGMENTS := 24
-const GHOST_WIDTH := 2.0
+## 屏幕恒定线宽（实际 world 宽度 = 该值 / zoom）
+const THREAD_W := 3.5
+const GHOST_WIDTH := 4.0
 const GHOST_ARROW := 7.0
+const GHOST_ARROW_W := 2.0
+const THREAD_SHADER := "res://ui/shaders/thread.gdshader"
 
-## 1-bit：强度只由「线宽 + 线型」表达。cond 是唯一允许的灰线，语义是「可连但未试」。
+## 材质色三档（引自调色板；shader uniform 也从这里灌）
+const THREAD_MAIN := TecTheme.MAT_THREAD
+const THREAD_DARK := TecTheme.MAT_THREAD_DARK
+const THREAD_HI := TecTheme.MAT_THREAD_HI
+
+## 1-bit + 材质色：状态不单靠颜色 —— 实线 / 淡化 / 断口 / 加粗+箭头是冗余。
+##   width 屏幕 px（按 1/zoom 反补） / shade 明暗乘子 / alpha 总透明度
 const STYLE := {
-	"entity": {"color": TecTheme.INK, "width": 1.0, "dash": 0.0, "gap": 0.0, "alpha": 1.0},
-	"move": {"color": TecTheme.INK, "width": 1.0, "dash": 0.0, "gap": 0.0, "alpha": 1.0},
-	"cond": {"color": TecTheme.EDGE_UNTRIED, "width": 1.0, "dash": 0.0, "gap": 0.0, "alpha": 1.0},
-	"tried": {"color": TecTheme.EDGE_TRIED, "width": 1.0, "dash": 4.0, "gap": 4.0, "alpha": 1.0},
+	"entity": {"width": THREAD_W, "shade": 1.0, "dash": 0.0, "gap": 0.0, "alpha": 1.0},
+	"move": {"width": THREAD_W, "shade": 1.0, "dash": 0.0, "gap": 0.0, "alpha": 1.0},
+	"cond": {"width": THREAD_W, "shade": 1.0, "dash": 0.0, "gap": 0.0, "alpha": 0.34},
+	"tried": {"width": THREAD_W, "shade": 0.68, "dash": 4.0, "gap": 4.0, "alpha": 1.0},
 }
 
 ## [{a: Vector2, b: Vector2, kind: String, dim: bool, id: String}]
@@ -36,12 +48,14 @@ var _curve_cache: Dictionary = {}     # id -> {a, b, pts}
 var _curve_cache_on := true
 var _curve_builds := 0
 ## 拖动幽灵线（Web `08-interact.js:63`）：`{a, b}` 或空。从被拖节点的中心直连指针，
-## C2 改为 2px 实线 + 末端箭头 —— 直线（不走贝塞尔）。
+## 直线（不走贝塞尔）。
 var _ghost := {}
-## 相机倍率：线宽与虚线节奏都按 1/k 反向补偿，屏幕上恒为 1.0~1.6px。
+## 相机倍率：线宽、虚线节奏、UV 弧长都按 zoom 换算，屏幕上恒为同一观感。
 ## 不补偿的话，1.3px 的实体线在 0.62x 下只剩 0.8px（被纸纹底吃成虚影），
 ## 5-4 的虚线周期也被压成 3-2、糊成实线。
 var _zoom := 1.0
+## 毛线材质（整个 canvas item 共用一份；ghost 层也一样）。
+var _mat: ShaderMaterial
 
 
 func _ready() -> void:
@@ -50,6 +64,21 @@ func _ready() -> void:
 	# 而零尺寸的 Control 在渲染时会被整块剔除 —— 线画了但一个像素都不出。
 	if get_parent() is Control:
 		size = (get_parent() as Control).size
+	_ensure_material()
+
+
+func _ensure_material() -> void:
+	if _mat != null:
+		return
+	var sh := load(THREAD_SHADER) as Shader
+	if sh == null:
+		return
+	_mat = ShaderMaterial.new()
+	_mat.shader = sh
+	_mat.set_shader_parameter("col_dark", THREAD_DARK)
+	_mat.set_shader_parameter("col_base", THREAD_MAIN)
+	_mat.set_shader_parameter("col_hi", THREAD_HI)
+	material = _mat
 
 
 func set_segments(segs: Array) -> void:
@@ -76,6 +105,7 @@ func set_segments(segs: Array) -> void:
 			_curve_cache[sid] = {"a": a, "b": b, "pts": pts}
 		## 直接写回本次新建的 segment 字典，避免每帧再 duplicate 一份。
 		s["pts"] = pts
+		s["sid"] = sid
 		next_items.append(s)
 	# 结构收缩时把旧边从缓存里清掉（60 条边规模，线性扫描足够便宜）。
 	for sid in _curve_cache.keys():
@@ -109,6 +139,19 @@ func dbg_curve_cache_size() -> int:
 	return _curve_cache.size()
 
 
+## 测试接缝：给定两端点与状态，返回该边生成的毛线几何（headless 下 `_draw()` 不跑）。
+## 返回 {pts, uvs, cols, idx, runs, curve}。
+func dbg_thread_geometry(a: Vector2, b: Vector2, kind: String = "entity", zoom: float = 1.0) -> Dictionary:
+	var k: String = kind if STYLE.has(kind) else "entity"
+	var st: Dictionary = STYLE[k]
+	var pts := _curve(a, b)
+	var z := maxf(zoom, 0.01)
+	var g := _build_geo(pts, float(st["width"]) * 0.5 / z, z,
+		float(st["shade"]), float(st["alpha"]), float(st["dash"]), float(st["gap"]), 0.0)
+	g["curve"] = pts
+	return g
+
+
 ## 相机倍率回灌（Desktop `_apply_view`）。只影响下一次重绘，不动几何。
 func set_zoom(k: float) -> void:
 	var k2 := clampf(k, 0.1, 4.0)
@@ -116,11 +159,6 @@ func set_zoom(k: float) -> void:
 		return
 	_zoom = k2
 	queue_redraw()
-
-
-## world 尺寸 → 屏幕恒定的视觉尺寸
-func _w(v: float) -> float:
-	return v / _zoom
 
 
 func segment_count() -> int:
@@ -149,6 +187,7 @@ func ghost_points() -> Dictionary:
 
 
 func _draw() -> void:
+	_ensure_material()
 	for raw in _items:
 		var s: Dictionary = raw
 		var kind := String(s.get("kind", "entity"))
@@ -156,34 +195,169 @@ func _draw() -> void:
 			kind = "entity"
 		var st: Dictionary = STYLE[kind]
 		var pts: PackedVector2Array = s["pts"]
-		var col: Color = st["color"]
+		if pts.size() < 2:
+			continue
 		var alpha: float = float(st["alpha"]) * (0.12 if bool(s.get("dim", false)) else 1.0)
 		## 入场 pop 期间按两端卡片的最低不透明度淡入：避免「线先出现、节点后出现」。
 		alpha *= clampf(float(s.get("alpha", 1.0)), 0.0, 1.0)
-		col.a = alpha
-		if float(st["dash"]) > 0.0:
-			_draw_dashed(pts, col, _w(float(st["width"])), _w(float(st["dash"])), _w(float(st["gap"])))
-		else:
-			draw_polyline(pts, col, _w(float(st["width"])), true)
+		var z := maxf(_zoom, 0.01)
+		var g := _build_geo(pts, float(st["width"]) * 0.5 / z, z,
+			float(st["shade"]), alpha, float(st["dash"]), float(st["gap"]),
+			_phase(String(s.get("sid", ""))))
+		_submit(g)
 	# 幽灵线最后画，压在既有连线上面（Web 是 appendChild 到同一个 svg，天然在最上层）
 	if not _ghost.is_empty():
 		_draw_ghost(_ghost["a"], _ghost["b"])
 
 
-## C2 拖动线：2px 实线，末端画两笔箭头；都按相机倍率反补，屏幕上尺寸恒定。
+## 拖动线：一段直毛线 + 末端两笔箭头（箭头也是短毛线带，一起走 thread shader）。
+## 都按相机倍率反补，屏幕上尺寸恒定。
 func _draw_ghost(a: Vector2, b: Vector2) -> void:
-	var col := TecTheme.INK
-	var width := _w(GHOST_WIDTH)
-	draw_line(a, b, col, width, true)
+	var z := maxf(_zoom, 0.01)
+	_submit(_build_geo(PackedVector2Array([a, b]), GHOST_WIDTH * 0.5 / z, z,
+		1.0, 1.0, 0.0, 0.0, 0.0))
 	var delta := b - a
 	if delta.length() < 0.5:
 		return
 	var dir := delta.normalized()
 	var side := Vector2(-dir.y, dir.x)
-	var wing := _w(GHOST_ARROW)
+	var wing := GHOST_ARROW / z
 	var tip := b
-	draw_line(tip, tip - dir * wing + side * wing * 0.55, col, width, true)
-	draw_line(tip, tip - dir * wing - side * wing * 0.55, col, width, true)
+	var hw := GHOST_ARROW_W * 0.5 / z
+	var arm_pos := tip - dir * wing + side * wing * 0.55
+	var arm_neg := tip - dir * wing - side * wing * 0.55
+	_submit(_build_geo(PackedVector2Array([tip, arm_pos]), hw, z, 1.0, 1.0, 0.0, 0.0, 0.0))
+	_submit(_build_geo(PackedVector2Array([tip, arm_neg]), hw, z, 1.0, 1.0, 0.0, 0.0, 0.0))
+
+
+## 把一批毛线三角带交给渲染服务器（本 canvas item 的 material 就是 thread.gdshader）。
+func _submit(g: Dictionary) -> void:
+	var pts: PackedVector2Array = g["pts"]
+	if pts.is_empty():
+		return
+	RenderingServer.canvas_item_add_triangle_array(
+		get_canvas_item(), g["idx"], pts, g["cols"], g["uvs"])
+
+
+## 每条边的绞股相位错开一点，免得整屏绞纹齐刷刷对齐（无副作用的确定性哈希）。
+func _phase(sid: String) -> float:
+	if sid == "":
+		return 0.0
+	return float(absi(sid.hash()) % 1000) / 1000.0 * 5.0
+
+
+## 生成一条边的毛线三角带。
+##   half_w：world 空间的半宽（= 屏幕线宽 × 0.5 / zoom）
+##   zoom：相机倍率（UV.y 换算成屏幕弧长）
+##   dash / gap：屏幕 px（dash <= 0 表示整条实线）
+##   shade / alpha：顶点色（灰度明暗乘子 + 总透明度）
+##   phase：绞股相位偏移（屏幕 px）
+## 返回 {pts, uvs, cols, idx, runs}；runs = 切出的段数（实线 1，虚线 > 1）。
+func _build_geo(pts: PackedVector2Array, half_w: float, zoom: float,
+		shade: float, alpha: float, dash: float, gap: float, phase: float) -> Dictionary:
+	var out_pts := PackedVector2Array()
+	var out_uvs := PackedVector2Array()
+	var out_cols := PackedColorArray()
+	var out_idx := PackedInt32Array()
+	var n := pts.size()
+	if n < 2:
+		return {"pts": out_pts, "uvs": out_uvs, "cols": out_cols, "idx": out_idx, "runs": 0}
+
+	# 累积弧长（world）+ 每点切线（中心差分，端点取邻段方向）
+	var arcs := PackedFloat32Array()
+	arcs.resize(n)
+	var tang := PackedVector2Array()
+	tang.resize(n)
+	for i in n:
+		if i > 0:
+			arcs[i] = arcs[i - 1] + pts[i - 1].distance_to(pts[i])
+		var a := pts[maxi(i - 1, 0)]
+		var b := pts[mini(i + 1, n - 1)]
+		var d := b - a
+		tang[i] = d.normalized() if d.length_squared() > 1e-9 else Vector2.RIGHT
+	var total := arcs[n - 1]
+
+	# 运行段：实线整条；虚线按屏幕弧长切成 dash 小段（4 实 / 4 空）。
+	# 直接按世界弧长步进（不做相位取模），不会踩旧 `_draw_dashed` 的浮点死循环坑。
+	var runs: Array = []
+	if dash <= 0.0 or gap < 0.0:
+		runs.append(Vector2(0.0, total))
+	else:
+		var z := maxf(zoom, 0.01)
+		var period_w := (dash + gap) / z
+		var dash_w := dash / z
+		if period_w <= 0.0001:
+			runs.append(Vector2(0.0, total))
+		else:
+			var guard := 0
+			var s0 := 0.0
+			while s0 < total and guard < 4096:
+				guard += 1
+				var s1 := minf(s0 + dash_w, total)
+				if s1 - s0 > 0.01:
+					runs.append(Vector2(s0, s1))
+				s0 += period_w
+
+	var col := TecTheme.tint(shade, alpha)
+	for run in runs:
+		var s0: float = run.x
+		var s1: float = run.y
+		# 子折线：首尾插值点 + 落在区间内的原始折线点
+		var sub_p := PackedVector2Array()
+		var sub_s := PackedFloat32Array()
+		var sub_t := PackedVector2Array()
+		var first := _sample_on(pts, tang, arcs, s0)
+		sub_p.append(first[0])
+		sub_t.append(first[1])
+		sub_s.append(s0)
+		for i in range(1, n - 1):
+			if arcs[i] > s0 + 1e-4 and arcs[i] < s1 - 1e-4:
+				sub_p.append(pts[i])
+				sub_t.append(tang[i])
+				sub_s.append(arcs[i])
+		var last := _sample_on(pts, tang, arcs, s1)
+		if s1 > s0 + 1e-4:
+			sub_p.append(last[0])
+			sub_t.append(last[1])
+			sub_s.append(s1)
+		if sub_p.size() < 2:
+			continue
+		var base := out_pts.size()
+		for k in sub_p.size():
+			var nrm := Vector2(-sub_t[k].y, sub_t[k].x)
+			var v := sub_s[k] * zoom + phase
+			out_pts.append(sub_p[k] - nrm * half_w)
+			out_pts.append(sub_p[k] + nrm * half_w)
+			out_uvs.append(Vector2(-1.0, v))
+			out_uvs.append(Vector2(1.0, v))
+			out_cols.append(col)
+			out_cols.append(col)
+		for k in range(sub_p.size() - 1):
+			var o := base + k * 2
+			out_idx.append(o)
+			out_idx.append(o + 1)
+			out_idx.append(o + 2)
+			out_idx.append(o + 1)
+			out_idx.append(o + 3)
+			out_idx.append(o + 2)
+	return {"pts": out_pts, "uvs": out_uvs, "cols": out_cols, "idx": out_idx, "runs": runs.size()}
+
+
+## 在折线上按弧长 s 取（点, 切线）：落在哪一段就在两端之间线性插值。
+func _sample_on(pts: PackedVector2Array, tang: PackedVector2Array,
+		arcs: PackedFloat32Array, s: float) -> Array:
+	var n := pts.size()
+	var sc := clampf(s, 0.0, arcs[n - 1])
+	var i := 0
+	while i < n - 2 and arcs[i + 1] < sc:
+		i += 1
+	var seg := arcs[i + 1] - arcs[i]
+	var t := 0.0 if seg <= 1e-6 else clampf((sc - arcs[i]) / seg, 0.0, 1.0)
+	var p := pts[i].lerp(pts[i + 1], t)
+	var tn := tang[i].lerp(tang[i + 1], t)
+	if tn.length_squared() <= 1e-9:
+		tn = tang[i]
+	return [p, tn.normalized()]
 
 
 ## 二次贝塞尔：控制点抬升 = min(70, |dx| × 0.16)
@@ -195,38 +369,3 @@ func _curve(a: Vector2, b: Vector2) -> PackedVector2Array:
 		var u := 1.0 - t
 		out.append(a * (u * u) + ctrl * (2.0 * u * t) + b * (t * t))
 	return out
-
-
-## 沿折线按弧长切虚线（Godot 的 draw_dashed_line 只吃直线段）
-##
-## ⚠ 两个坑（2026-10-22 实测踩到，缩放后整帧卡死）：
-## 1. `traveled` 必须随时取模。它是沿整条折线累加的，一条长曲线上千像素、period 只有
-##    几像素，浮点尾数一丢，`fposmod` 就会返回 `period` 本身而不是 `[0,period)` ——
-##    此时「跳过空白」那一步算出 0，`while t < seg_len` 永远前进不了。
-## 2. 因此推进量要兜一个 ε 下限，任何情况下都必须严格前进。
-func _draw_dashed(pts: PackedVector2Array, col: Color, width: float, dash: float, gap: float) -> void:
-	var period := dash + gap
-	if period <= 0.0:
-		return
-	var traveled := 0.0
-	for i in range(1, pts.size()):
-		var p0 := pts[i - 1]
-		var p1 := pts[i]
-		var seg_len := p0.distance_to(p1)
-		if seg_len <= 0.0001:
-			continue
-		var t := 0.0
-		while t < seg_len:
-			var phase := fposmod(traveled + t, period)
-			if not is_finite(phase) or phase >= period:
-				phase = 0.0
-			if phase < dash:
-				var run := minf(dash - phase, seg_len - t)
-				if run > 0.0:
-					var a := p0.lerp(p1, t / seg_len)
-					var b := p0.lerp(p1, (t + run) / seg_len)
-					draw_line(a, b, col, width, true)
-				t += maxf(run, 0.0001)
-			else:
-				t += maxf(minf(period - phase, seg_len - t), 0.0001)
-		traveled = fposmod(traveled + seg_len, period)

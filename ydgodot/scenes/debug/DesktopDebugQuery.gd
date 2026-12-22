@@ -22,6 +22,10 @@ func dbg_edge_layer() -> EdgeLayer:
 	return desk._edge_layer
 
 
+func dbg_pin_layer() -> PinLayer:
+	return desk._pin_layer
+
+
 func dbg_drag_line() -> EdgeLayer:
 	return desk._drag_line
 
